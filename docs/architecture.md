@@ -1,0 +1,109 @@
+# Architecture
+
+INVSTID v0.1 is a small, dependency-light Python library. The design goals
+are, in order: **exact, documented definitions**; **reproducibility**;
+**an API that composes with pandas**; and room to grow into the planned
+research platform without rewrites.
+
+## Package layout
+
+```
+src/invstid/
+├── __init__.py            public API (re-exports) and __version__
+├── indicators/
+│   ├── __init__.py        INDICATORS registry and add_indicators()
+│   ├── stretch.py         Stretch
+│   ├── cumulative_stretch.py
+│   ├── eszs.py            ESZS (streaming class + batch wrapper)
+│   ├── vector.py          Vector
+│   ├── energy.py          Energy (core indicator)
+│   ├── crowding.py        Crowding
+│   └── displacement.py    Displacement (streaming class + batch wrapper)
+├── sessions.py            Session calendars for gap normalization
+├── synthetic.py           Seeded synthetic OHLCV generator
+├── parity.py              Reference-data comparator
+├── plotting.py            Matplotlib panels (optional "viz" extra)
+├── _pine.py               Rolling primitives (EMA variants, z-score, percent rank, …)
+└── _validation.py         Input checking and normalization
+```
+
+Modules prefixed with `_` are internal. Everything else that is part of
+the public API is re-exported from `invstid`.
+
+## Conventions
+
+**One function per indicator.** `add_<name>_features(df, config=None)`
+returns a *copy* of `df` with the indicator's columns appended. The input
+is never mutated.
+
+**Frozen configuration objects.** Each indicator has a `<Name>Config`
+frozen dataclass whose defaults are the published INVSTID.com defaults.
+Invalid parameters raise `ValueError` when the config is created, not
+halfway through a calculation.
+
+**Prefixed output columns.** Every output column starts with the indicator
+name (`stretch_…`, `vector_…`, `crowding_…`), so all seven can be added to
+one frame (`add_indicators`) without clashes. A test enforces that adding
+all indicators together gives the same values as adding each alone.
+
+**Input normalization.** `_validation.prepare_ohlcv` is the single entry
+check. It requires `timestamp_utc` plus the columns the indicator uses,
+parses timestamps as UTC (naive values are assumed UTC), sorts by time,
+keeps the first of duplicate timestamps, resets the index, and converts
+price and volume columns to floats. Each indicator documents which columns
+it requires.
+
+**Batch and streaming.** Indicators whose original definition is a bar-by-bar
+state machine (ESZS, Displacement) are implemented as streaming classes with
+an `update()` method. Their batch functions drive the same class, so the two
+modes cannot diverge (tests assert exact equality). The other indicators are
+vectorized pandas computations.
+
+**Shared primitives, kept where they are shared.** `_pine.py` holds the
+rolling operations that several indicators use, with their warm-up and
+missing-value semantics written down once. Two EMA seeding conventions
+exist in the original definitions: first-value seeding (Vector, Crowding,
+ESZS) and simple-average seeding (Stretch, Energy). Both are kept, because
+changing one would change published indicator values. Logic used by a single
+indicator stays in that indicator's module.
+
+**Sessions as data.** Gap normalization needs to know where trading
+sessions start. A `Session` (time zone and opening time) is passed in the
+config; presets cover CME equity-index futures and US regular-hours equities.
+See [sessions](sessions.md).
+
+## Data flow
+
+```
+your OHLCV (or generate_ohlcv) ──► prepare_ohlcv ──► indicator ──► DataFrame + prefixed columns
+                                                        │
+                                   Session ─────────────┘ (Stretch, Cumulative Stretch, ESZS)
+
+computed DataFrame + reference CSV ──► compare_to_reference ──► ParityResult (metrics, aligned rows)
+```
+
+## Dependencies
+
+| Dependency | Why |
+| --- | --- |
+| NumPy, pandas | Core numerics and the DataFrame API |
+| matplotlib (optional, `viz`) | `invstid.plotting` |
+| pytest, ruff, build (dev) | Tests, linting, packaging |
+
+There are no network calls, data-vendor clients or broker integrations in
+the package.
+
+## Testing strategy
+
+See [Validation and testing](validation.md). In short: reference equivalence
+with the original implementations, independent plain-Python recomputation,
+hand-worked examples, edge cases and input validation, synthetic-data
+properties, and end-to-end runs of every example.
+
+## Extending
+
+New capabilities (see the [roadmap](roadmap.md)) will be added as sibling
+subpackages (`invstid.simulation`, `invstid.stats`, …) that consume the same
+DataFrame conventions. A new indicator should follow the conventions above
+and come with a documentation page, reference tests and an independent
+calculation; see [CONTRIBUTING.md](../CONTRIBUTING.md).

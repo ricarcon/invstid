@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/ricarcon/invstid/security/advisories/new
+    about: Please report security issues privately, not as public issues.
+  - name: INVSTID.com
+    url: https://invstid.com
+    about: Interactive charts and descriptions of the indicators.

@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work, or a calculation looks wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem. Please do **not** attach licensed market data or platform exports; reproduce on synthetic data (`invstid.generate_ohlcv(..., seed=...)`) where possible. Report security issues privately as described in SECURITY.md.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproducible example
+      description: Code that reproduces the problem. It will be formatted as Python.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output, traceback or parity table
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "Output of: python -c \"import invstid, numpy, pandas, sys; print(invstid.__version__, numpy.__version__, pandas.__version__, sys.version)\""
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system

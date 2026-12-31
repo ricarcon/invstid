@@ -1,0 +1,162 @@
+# INVSTID
+
+**An open-source toolkit for quantitative market research.**
+
+[![CI](https://github.com/ricarcon/invstid/actions/workflows/ci.yml/badge.svg)](https://github.com/ricarcon/invstid/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue.svg)
+
+INVSTID turns OHLCV bars into a small set of well-defined, statistically
+normalized measurements of market state: how stretched price is, how fast it
+is moving, how one-sided participation has been. Every indicator is
+documented down to its formula, tested against independent calculations, and
+reproducible on the seeded synthetic data that ships with the package.
+
+The seven indicators are the same ones presented on [INVSTID.com](https://invstid.com),
+with the same default parameters.
+
+![Price and the seven INVSTID indicators on synthetic 5-minute bars](docs/images/overview.png)
+
+> **What this is not.** INVSTID is a research toolkit. It is not a trading
+> system, a signal service or investment advice, and nothing in this
+> repository claims that any indicator predicts returns. The examples use
+> synthetic data, which has no predictive structure by construction.
+
+## Indicators
+
+| Indicator | Measures | Key output | Docs |
+| --- | --- | --- | --- |
+| **Stretch** | How unusually far price is from its trend EMA, normalized for overnight gaps | `stretch_z_adjusted` | [stretch](docs/indicators/stretch.md) |
+| **Cumulative Stretch** | Magnitude *and persistence* of sustained extension | `cumulative_stretch` | [cumulative_stretch](docs/indicators/cumulative_stretch.md) |
+| **ESZS** | Unusual separation between a fast and a slow EMA | `eszs_z_adjusted` | [eszs](docs/indicators/eszs.md) |
+| **Vector** | Direction, speed and acceleration of the trend | `vector_velocity_bps` | [vector](docs/indicators/vector.md) |
+| **Energy** | Accumulated balance of buying and selling pressure | `energy_z` | [energy](docs/indicators/energy.md) |
+| **Crowding** | How one-sided recent volume has been, as a historical rank | `crowding_percentile` | [crowding](docs/indicators/crowding.md) |
+| **Displacement** | Size of the current directional run relative to recent runs | `displacement_z_signed` | [displacement](docs/indicators/displacement.md) |
+
+## Installation
+
+Python 3.10 or later. The core needs only NumPy and pandas; plotting needs matplotlib.
+
+```bash
+pip install "invstid[viz] @ git+https://github.com/ricarcon/invstid.git@v0.1.0"
+```
+
+For development:
+
+```bash
+git clone https://github.com/ricarcon/invstid.git
+cd invstid
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+pytest
+```
+
+## Quick start
+
+```python
+import invstid
+
+bars = invstid.generate_ohlcv(3_000, seed=42)  # seeded synthetic 5-minute bars
+frame = invstid.add_indicators(bars)  # all seven indicators, default parameters
+
+frame[["timestamp_utc", "close", "stretch_z_adjusted", "vector_velocity_bps", "crowding_percentile"]].tail()
+```
+
+Your own data needs a `timestamp_utc` column plus the price and volume
+columns each indicator uses (`open`, `high`, `low`, `close`, `volume`).
+Each indicator can also be used on its own, with its own configuration:
+
+```python
+from invstid import StretchConfig, US_EQUITY_RTH, add_stretch_features, add_vector_features
+
+stretch = add_stretch_features(bars, StretchConfig(window_size=50, session=US_EQUITY_RTH))
+vector = add_vector_features(bars)
+```
+
+ESZS and Displacement also have streaming classes for bar-by-bar use:
+
+```python
+eszs = invstid.ESZS()
+for bar in bars.itertuples():
+    z = eszs.update(bar.timestamp_utc, bar.open, bar.close)  # None during warm-up
+```
+
+Plot price and any set of indicators:
+
+```python
+from invstid.plotting import plot_indicators
+
+fig = plot_indicators(frame.tail(300), ["stretch", "vector", "crowding"])
+fig.savefig("indicators.png", dpi=130)
+```
+
+## Examples
+
+| Script | Shows |
+| --- | --- |
+| [`examples/01_quickstart.py`](examples/01_quickstart.py) | Generate data, add all indicators, summarize |
+| [`examples/02_plot_indicators.py`](examples/02_plot_indicators.py) | Price and indicator panels saved as PNG |
+| [`examples/03_parity_check.py`](examples/03_parity_check.py) | Compare against a reference implementation or platform export |
+| [`examples/04_sessions_and_streaming.py`](examples/04_sessions_and_streaming.py) | Session configuration for gap normalization; streaming use |
+
+```bash
+python examples/01_quickstart.py
+```
+
+## Engineering and validation
+
+- **Exact definitions.** Each indicator page states its formulas, parameters,
+  warm-up length, missing-value behaviour and limitations.
+- **Equivalence with the original implementations.** The indicators were
+  extracted from the research codebase where they were developed. Reference
+  outputs recorded from those original implementations on synthetic data are
+  reproduced to within 4×10⁻¹⁴ (most columns exactly), including warm-up and
+  labels; see [Validation](docs/validation.md).
+- **Independent calculations.** Tests recompute the indicators with plain
+  Python loops and the `statistics` module, and check hand-worked examples.
+- **Reproducible data.** [Synthetic data](docs/synthetic_data.md) with
+  sessions, overnight gaps, fat tails, volatility regimes and tick rounding,
+  seeded for exact repeatability.
+- **Parity tooling.** [`compare_to_reference`](docs/parity.md) quantifies
+  agreement with another implementation or a charting-platform export, and
+  reports warm-up and missing-row differences rather than hiding them.
+- **CI.** Linting, the full test suite on Linux, Windows and macOS across
+  Python 3.10–3.13, example runs, and a wheel build installed in a clean
+  environment.
+
+See the [architecture overview](docs/architecture.md) for how the package is organized.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- Indicators: [Stretch](docs/indicators/stretch.md) · [Cumulative Stretch](docs/indicators/cumulative_stretch.md) · [ESZS](docs/indicators/eszs.md) · [Vector](docs/indicators/vector.md) · [Energy](docs/indicators/energy.md) · [Crowding](docs/indicators/crowding.md) · [Displacement](docs/indicators/displacement.md)
+- [Sessions and gap normalization](docs/sessions.md)
+- [Synthetic data](docs/synthetic_data.md)
+- [Parity checks](docs/parity.md)
+- [Validation and testing](docs/validation.md)
+- [Roadmap](docs/roadmap.md)
+
+## Roadmap
+
+v0.1 is deliberately small: indicators, data, validation tooling. Planned next:
+a simulation and backtesting engine (v0.2), a statistics and research-analysis
+toolkit (v0.3), and KNN state-space analysis (v0.4). See the [roadmap](docs/roadmap.md).
+
+## Contributing
+
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md)
+and the [Code of Conduct](CODE_OF_CONDUCT.md). Report security issues as
+described in [SECURITY.md](SECURITY.md).
+
+## Citation
+
+If INVSTID supports your research, please cite it using [CITATION.cff](CITATION.cff)
+(GitHub shows a "Cite this repository" button).
+
+## License and author
+
+Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Designed and maintained by **Rick Contreras** ([rcontre.dev](https://rcontre.dev)).
+The indicators are presented with interactive charts at [INVSTID.com](https://invstid.com).

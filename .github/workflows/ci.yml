@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip ruff
+      - run: ruff format --check .
+      - run: ruff check .
+
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -m "not slow"
+
+  minimum-versions:
+    name: Test (minimum supported NumPy and pandas)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install "numpy==1.24.*" "pandas==2.0.*" "matplotlib==3.7.*" pytest
+      - run: python -m pip install --no-deps -e .
+      - run: python -m pytest -m "not slow"
+
+  examples:
+    name: Examples and figures
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -m slow
+
+  package:
+    name: Build and install wheel in a clean environment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip build
+      - run: python -m build
+      - name: Check distribution contents
+        run: |
+          python - <<'EOF'
+          import pathlib, tarfile, zipfile
+          wheel = next(pathlib.Path("dist").glob("*.whl"))
+          names = zipfile.ZipFile(wheel).namelist()
+          assert any(n.endswith("invstid/py.typed") for n in names), "py.typed missing"
+          assert not any(n.startswith(("tests/", "examples/", "docs/")) for n in names), "unexpected files in wheel"
+          sdist = next(pathlib.Path("dist").glob("*.tar.gz"))
+          members = tarfile.open(sdist).getnames()
+          assert any(m.endswith("/LICENSE") for m in members), "LICENSE missing from sdist"
+          print(f"{wheel.name}: {len(names)} files; {sdist.name}: {len(members)} members")
+          EOF
+      - name: Install the wheel outside the source tree and smoke-test
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/clean/bin/python" -m pip install "$(ls dist/*.whl)[viz]"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/clean/bin/python" - <<'EOF'
+          import matplotlib
+          matplotlib.use("Agg")
+          import invstid
+          from invstid.plotting import plot_indicators
+          assert "site-packages" in invstid.__file__, invstid.__file__
+          bars = invstid.generate_ohlcv(1_500, seed=1)
+          frame = invstid.add_indicators(bars)
+          assert frame["crowding_percentile"].notna().sum() > 1_000
+          plot_indicators(frame.tail(200)).savefig("smoke.png")
+          print("invstid", invstid.__version__, "installed from", invstid.__file__)
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 14

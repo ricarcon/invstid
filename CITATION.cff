@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use INVSTID in your research, please cite it as below."
+type: software
+title: "INVSTID: an open-source toolkit for quantitative market research"
+abstract: >-
+  INVSTID provides documented, tested market-state indicators (Stretch,
+  Cumulative Stretch, ESZS, Vector, Energy, Crowding and Displacement), a
+  seeded synthetic OHLCV generator and tools for checking parity with other
+  implementations.
+authors:
+  - family-names: Contreras
+    given-names: Rick
+    website: "https://rcontre.dev"
+version: 0.1.0
+date-released: "2026-12-31"
+license: Apache-2.0
+repository-code: "https://github.com/ricarcon/invstid"
+url: "https://invstid.com"
+keywords:
+  - quantitative finance
+  - technical indicators
+  - market research
+  - time series
+  - synthetic data
