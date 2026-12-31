@@ -8,13 +8,14 @@ abstract: >-
   seeded synthetic OHLCV generator, tools for checking parity with other
   implementations, an event-driven simulation engine with explicit
   execution semantics, and statistics for dependent data (block bootstrap,
-  effect sizes, conditional and forward-outcome analysis), and
-  k-nearest-neighbour state-space analysis.
+  effect sizes, conditional and forward-outcome analysis),
+  k-nearest-neighbour state-space analysis, leg-sequence analysis,
+  cross-sectional terrain and heatmap models, and data tooling.
 authors:
   - family-names: Contreras
     given-names: Rick
     website: "https://rcontre.dev"
-version: 0.4.0
+version: 0.5.0
 date-released: "2026-12-31"
 license: Apache-2.0
 repository-code: "https://github.com/ricarcon/invstid"

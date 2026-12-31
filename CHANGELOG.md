@@ -8,6 +8,63 @@ Changes to published indicator values are treated as breaking changes.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
+Leg sequences, terrain and heatmap models, data tooling and five
+supplementary indicators. Everything in 0.4.0 is unchanged; in particular
+`add_indicators()` with no names still adds exactly the seven core
+indicators.
+
+### Added
+
+- Supplementary indicators, each with a streaming class or batch function
+  and a documentation page: `ATR` / `add_atr_features` (Wilder or simple),
+  `SESO` / `add_seso_features` (z-score of the trend EMA's regression
+  slope), `DailyZ` / `add_dailyz_features` (today's move against recent
+  daily moves, sessions ending 16:00 New York by default),
+  `add_vwap_features` (session VWAP, distance z-score, bands, slopes and
+  accelerations) and `Impulse` / `add_impulse_features` (candle body size
+  against recent bodies of the same colour in the same time-of-day bucket).
+  They are listed in `SUPPLEMENTARY_INDICATORS` and added
+  by `add_indicators` only when named.
+- `invstid.data`: the `BarProvider` interface with frame, CSV and
+  synthetic providers; `CandleBuilder` and `build_candles` (trades to
+  epoch-aligned candles); `validate_bars`, `normalize_bars` and
+  `BarValidationError` (named rules: boundary, duplicate, incomplete,
+  volume, OHLC consistency, tick grid); `aggregate_bars` (epoch-aligned
+  aggregation with bar counts); `price_on_grid` and `floor_to_grid`.
+- `invstid.terrain`: `rolling_zscore`, `terrain_snapshot` (shared-bin
+  densities, peaks, tail masses, hot and cold lists, concentration, top-k
+  share and entropy), `terrain_timeseries`, `heatmap_nodes` (treemap nodes
+  for a user-supplied universe) and `heatmap_baseline`.
+- `invstid.legs`: `zigzag_legs` (a documented ZigZag with causal
+  confirmation bars), `next_leg_outcomes` (reversal, size, normalized and
+  relative size, duration, new extreme, and when each is known),
+  `leg_features`, and `UnconditionalLegPredictor`, `BucketedLegPredictor`
+  (direction, threshold and quantile buckets) and `KNNLegPredictor`
+  (missing-tolerant distance, uniform or inverse-distance weights).
+- Examples 10 (leg sequences, walk-forward, with a construction effect
+  explained), 11 (terrain and heatmap) and 12 (candles from trades).
+- Documentation: the new modules and indicators, validation section 7, and
+  a scope assessment of what remains unpublished and why.
+
+### Validation
+
+- The supplementary indicators, candle builder, bar aggregation and rules,
+  terrain snapshot, summary and time series, heatmap nodes and baseline,
+  and the leg outcome definitions and predictors reproduce the original
+  implementations **exactly** on synthetic data; 21 new reference fixtures.
+  Across platforms, floating-point values agree to within 10⁻¹¹ relative
+  (summation order), and the tests use a relative tolerance of 10⁻⁹.
+- Validation is now local; GitHub Actions is disabled. This release was
+  validated on Windows with Python 3.12 only: cross-platform validation is
+  incomplete (see validation section 10).
+
+### Changed
+
+- `.gitignore` keeps ignoring `data/` directories, with one exception for
+  the `src/invstid/data/` package.
+
 ## [0.4.0] - 2026-12-31
 
 K-nearest-neighbour state-space analysis. Everything in 0.3.0 is unchanged.
@@ -128,7 +185,8 @@ First public release.
   independent calculations, edge cases, synthetic-data properties and
   example runs. CI on Linux, Windows and macOS for Python 3.10–3.13.
 
-[Unreleased]: https://github.com/ricarcon/invstid/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/ricarcon/invstid/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/ricarcon/invstid/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ricarcon/invstid/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ricarcon/invstid/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ricarcon/invstid/compare/v0.1.0...v0.2.0

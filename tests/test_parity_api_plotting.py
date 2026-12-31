@@ -80,7 +80,7 @@ def test_load_reference_csv_time_formats(tmp_path, unit):
 
 
 def test_public_api_and_version():
-    assert invstid.__version__ == "0.4.0"
+    assert invstid.__version__ == "0.5.0"
     for name in invstid.__all__:
         assert hasattr(invstid, name), name
 

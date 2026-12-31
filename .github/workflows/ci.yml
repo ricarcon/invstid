@@ -120,7 +120,7 @@ jobs:
           matplotlib.use("Agg")
           import invstid
           from invstid.plotting import plot_indicators
-          import invstid.simulation, invstid.stats, invstid.statespace
+          import invstid.simulation, invstid.stats, invstid.statespace, invstid.data, invstid.terrain, invstid.legs
           assert "site-packages" in invstid.__file__, invstid.__file__
           bars = invstid.generate_ohlcv(1_500, seed=1)
           frame = invstid.add_indicators(bars)

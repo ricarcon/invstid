@@ -2,7 +2,6 @@
 
 **An open-source toolkit for quantitative market research.**
 
-[![CI](https://github.com/ricarcon/invstid/actions/workflows/ci.yml/badge.svg)](https://github.com/ricarcon/invstid/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue.svg)
 
@@ -18,7 +17,11 @@ with the same default parameters. Since v0.2, an event-driven
 with explicit, documented execution semantics; since v0.3,
 [statistical tools](docs/statistics/overview.md) for dependent data help tell
 patterns from noise; since v0.4, a [k-nearest-neighbour state space](docs/statespace/overview.md)
-finds historical analogues of a market state and evaluates them out of sample.
+finds historical analogues of a market state and evaluates them out of sample;
+since v0.5, [leg-sequence analysis](docs/legs/overview.md), cross-sectional
+[terrain and heatmap models](docs/terrain/overview.md) and
+[data tooling](docs/data.md) (provider interface, candle building, bar
+validation) round out the research workflow.
 
 ![Price and the seven INVSTID indicators on synthetic 5-minute bars](docs/images/overview.png)
 
@@ -39,13 +42,25 @@ finds historical analogues of a market state and evaluates them out of sample.
 | **Crowding** | How one-sided recent volume has been, as a historical rank | `crowding_percentile` | [crowding](docs/indicators/crowding.md) |
 | **Displacement** | Size of the current directional run relative to recent runs | `displacement_z_signed` | [displacement](docs/indicators/displacement.md) |
 
+Five supplementary indicators, added in v0.5, follow the same conventions.
+`add_indicators()` adds them only when named, so its default output is
+unchanged.
+
+| Indicator | Measures | Key output | Docs |
+| --- | --- | --- | --- |
+| **ATR** | Typical bar range including gaps (Wilder) | `atr` | [atr](docs/indicators/atr.md) |
+| **SESO** | How unusual the slope of the trend EMA is | `seso_z` | [seso](docs/indicators/seso.md) |
+| **DailyZ** | How unusual today's move so far is, against recent daily moves | `dailyz_z` | [dailyz](docs/indicators/dailyz.md) |
+| **Session VWAP** | Session VWAP, z-score of the distance from it, bands and slopes | `vwap`, `vwap_stretch_z` | [vwap](docs/indicators/vwap.md) |
+| **Impulse** | Candle body size against recent bodies of the same colour at the same time of day | `impulse_body_stress` | [impulse](docs/indicators/impulse.md) |
+
 ## Installation
 
 Python 3.10 or later. The core needs only NumPy and pandas; plotting needs matplotlib
 (`viz` extra), and the optional scikit-learn search backend needs the `ml` extra.
 
 ```bash
-pip install "invstid[viz] @ git+https://github.com/ricarcon/invstid.git@v0.4.0"
+pip install "invstid[viz] @ git+https://github.com/ricarcon/invstid.git@v0.5.0"
 ```
 
 For development:
@@ -173,6 +188,35 @@ print(hood.neighbors.head())
 
 See the [state-space overview](docs/statespace/overview.md).
 
+## Leg sequences, terrain and data tooling
+
+`invstid.legs` splits prices into alternating ZigZag legs, records what the
+next leg did (did it undo the whole leg, how large and how long was it), and
+estimates those outcomes from similar past legs: a base rate, buckets, or
+nearest neighbours. `invstid.terrain` measures where each instrument of a
+universe sits in its own recent distribution and assembles treemap heatmap
+nodes. `invstid.data` defines a `BarProvider` interface for your own data
+source, builds epoch-aligned candles from trades, and validates and
+aggregates bars.
+
+```python
+import invstid
+from invstid.legs import UnconditionalLegPredictor, next_leg_outcomes, zigzag_legs
+from invstid.terrain import TerrainConfig, terrain_snapshot
+
+bars = invstid.add_atr_features(invstid.generate_ohlcv(20_000, seed=3))
+legs = zigzag_legs(bars, 0.004, scale="atr")
+outcomes = next_leg_outcomes(legs).dropna(subset=["reversal", "magnitude_normalized"])
+print(UnconditionalLegPredictor.fit(outcomes).predict().reversal_probability)
+
+closes = {f"SYN{i}": invstid.generate_ohlcv(600, seed=i)["close"] for i in range(5)}
+print(terrain_snapshot(closes, TerrainConfig(window=200)).peaks)
+```
+
+See [leg sequences](docs/legs/overview.md), [terrain and heatmap](docs/terrain/overview.md)
+and [data tooling](docs/data.md). Which parts of the original research system
+are and are not published is recorded in the [scope assessment](docs/scope_assessment.md).
+
 ## Examples
 
 | Script | Shows |
@@ -186,6 +230,9 @@ See the [state-space overview](docs/statespace/overview.md).
 | [`examples/07_indicator_profile.py`](examples/07_indicator_profile.py) | Profile an indicator on training data, then test the most striking pattern out of sample |
 | [`examples/08_bootstrap_and_effect_sizes.py`](examples/08_bootstrap_and_effect_sizes.py) | Interval coverage of iid and block bootstraps on dependent data; effect sizes |
 | [`examples/09_state_space_analogues.py`](examples/09_state_space_analogues.py) | Nearest historical analogues of a state; out-of-sample evaluation against base rates |
+| [`examples/10_leg_sequences.py`](examples/10_leg_sequences.py) | ZigZag legs, next-leg outcomes and a walk-forward comparison of leg predictors; a construction effect to beware of |
+| [`examples/11_terrain_and_heatmap.py`](examples/11_terrain_and_heatmap.py) | Terrain of a synthetic universe; aligned z-scores; treemap heatmap nodes |
+| [`examples/12_candles_from_trades.py`](examples/12_candles_from_trades.py) | Candles from a trade stream; validation, aggregation and a streaming provider |
 
 ```bash
 python examples/01_quickstart.py
@@ -201,8 +248,9 @@ python examples/01_quickstart.py
   reproduced to within 4×10⁻¹⁴ (most columns exactly), including warm-up and
   labels. The simulation engine reproduces the original engine's records
   exactly on 265 synthetic execution scenarios, and the statistics extracted
-  with them, like the state-space search, reproduce the original research
-  functions; see [Validation](docs/validation.md).
+  with them, like the state-space search, the terrain, heatmap, candle and
+  leg-prediction code of v0.5, reproduce the original research functions;
+  see [Validation](docs/validation.md).
 - **Independent calculations.** Tests recompute the indicators with plain
   Python loops and the `statistics` module, and check hand-worked examples.
 - **Reproducible data.** [Synthetic data](docs/synthetic_data.md) with
@@ -211,9 +259,12 @@ python examples/01_quickstart.py
 - **Parity tooling.** [`compare_to_reference`](docs/parity.md) quantifies
   agreement with another implementation or a charting-platform export, and
   reports warm-up and missing-row differences rather than hiding them.
-- **CI.** Linting, the full test suite on Linux, Windows and macOS across
-  Python 3.10–3.13, example runs, and a wheel build installed in a clean
-  environment.
+- **Release validation.** Linting, the full test suite (including example
+  runs) against current and minimum supported NumPy and pandas, the optional
+  scikit-learn backend, and a wheel build installed in a clean environment,
+  run locally by the maintainer before every merge and release. See
+  [validation](docs/validation.md) for the platforms each release was
+  tested on.
 
 See the [architecture overview](docs/architecture.md) for how the package is organized.
 
@@ -221,20 +272,24 @@ See the [architecture overview](docs/architecture.md) for how the package is org
 
 - [Architecture](docs/architecture.md)
 - Indicators: [Stretch](docs/indicators/stretch.md) · [Cumulative Stretch](docs/indicators/cumulative_stretch.md) · [ESZS](docs/indicators/eszs.md) · [Vector](docs/indicators/vector.md) · [Energy](docs/indicators/energy.md) · [Crowding](docs/indicators/crowding.md) · [Displacement](docs/indicators/displacement.md)
+- Supplementary indicators: [ATR](docs/indicators/atr.md) · [SESO](docs/indicators/seso.md) · [DailyZ](docs/indicators/dailyz.md) · [Session VWAP](docs/indicators/vwap.md) · [Impulse](docs/indicators/impulse.md)
 - [Sessions and gap normalization](docs/sessions.md)
 - [Synthetic data](docs/synthetic_data.md)
 - [Parity checks](docs/parity.md)
 - [State space](docs/statespace/overview.md)
+- [Leg sequences](docs/legs/overview.md) · [Terrain and heatmap](docs/terrain/overview.md) · [Data tooling](docs/data.md)
 - Statistics: [Overview](docs/statistics/overview.md) · [Bootstrap and effect sizes](docs/statistics/bootstrap_and_effect_sizes.md) · [Experiment design](docs/statistics/experiment_design.md)
 - Simulation: [Overview](docs/simulation/overview.md) · [Execution contract](docs/simulation/execution_contract.md) · [Writing strategies](docs/simulation/strategies.md) · [Costs and performance](docs/simulation/costs_and_performance.md)
 - [Validation and testing](docs/validation.md)
+- [Scope assessment](docs/scope_assessment.md)
 - [Roadmap](docs/roadmap.md)
 
 ## Roadmap
 
 v0.1 provided indicators, data and validation tooling, v0.2 the simulation
-and backtesting engine, v0.3 the statistics toolkit and v0.4 KNN state-space
-analysis. Planned next: advanced models and data tooling (v0.5). See the [roadmap](docs/roadmap.md).
+and backtesting engine, v0.3 the statistics toolkit, v0.4 KNN state-space
+analysis and v0.5 leg sequences, terrain models and data tooling. Planned
+next: a stable, integrated research platform (v1.0). See the [roadmap](docs/roadmap.md).
 
 ## Contributing
 

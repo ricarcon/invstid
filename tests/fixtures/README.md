@@ -5,7 +5,8 @@ All fixtures are synthetic. They contain no market data.
 ## `reference/`
 
 Reference outputs recorded once, at extraction, from the original
-(pre-release) implementations of the seven indicators. They are used by
+(pre-release) implementations of the seven indicators (and, below, of the
+later extractions). They are used by
 `tests/test_reference_equivalence.py`.
 
 | File | Content |
@@ -60,6 +61,52 @@ They are used by `tests/stats/test_reference_equivalence.py`.
 | `statespace_pairwise_neighbors.csv.gz`, `statespace_pairwise_summary.csv.gz` | The original analogue search's 25 neighbours, weights (with exact matches dominating) and weighted quartiles |
 
 They are used by `tests/statespace/test_reference_equivalence.py`.
+
+### Supplementary indicators (v0.5)
+
+| File | Content |
+| --- | --- |
+| `<dataset>_supplementary_reference.csv.gz` | ATR, SESO, DailyZ and Session VWAP (default parameters) from the original implementations, for the three indicator datasets above |
+| `<dataset>_impulse_reference.csv.gz` | Impulse body stress and thresholds from the original implementation, for the default settings (`l100`), lookback 20 at the 90th percentile (`l20`) and lookback 20 at the 80th percentile with dojis left undefined (`l20nodoji`); buckets |
+
+Used by `tests/test_supplementary_indicators.py`.
+
+### Data tooling (v0.5)
+
+| File | Content |
+| --- | --- |
+| `data_trades_input.csv.gz` | 20,000 synthetic trades (seeded Student-t price steps on a 0.25 grid, exponential gaps with occasional long pauses, about 0.3% missing, NaN or infinite prices) |
+| `data_candles_reference.csv.gz` | The original candle builder's completed 120-second candles for those trades |
+| `data_1m_input.csv.gz` | 2,850 one-minute bars: `generate_ohlcv(3000, bar_minutes=1, seed=55)` with 150 bars removed, plus a random trade count |
+| `data_2m_reference.csv.gz` | The original 1-minute-to-2-minute aggregation of those bars |
+
+Used by `tests/dataio/test_data.py`.
+
+### Terrain and heatmap (v0.5)
+
+| File | Content |
+| --- | --- |
+| `terrain_input.csv.gz` | Daily closes of 13 synthetic instruments: random walks of different lengths, one with a flat stretch, one with missing days and one too short for the window |
+| `terrain_snapshot_reference.csv.gz` | The original terrain snapshot (densities, peaks, current z-scores, summary and bin range) for windows and bins 60/25, 252/40 and 20/7 |
+| `terrain_timeseries_reference.csv.gz` | The original aligned z-score time series (window 60), without the short instrument |
+| `heatmap_universe.csv.gz` | A synthetic universe table (three made-up sectors; one instrument without closes, one without a market value) |
+| `heatmap_reference.csv.gz`, `heatmap_baseline_reference.csv.gz` | The original heatmap nodes for ten dates (daily return, market value, by sector) and their baseline |
+
+Used by `tests/terrain/test_terrain.py`.
+
+### Leg prediction (v0.5)
+
+| File | Content |
+| --- | --- |
+| `legs_input.csv.gz` | 2,110 ZigZag legs (0.35%) of `generate_ohlcv(30000, seed=77)` with ATR(14) at confirmation as the scale |
+| `legs_outcomes_reference.csv.gz` | The original next-leg targets for every leg pair |
+| `legs_bucketed_reference.csv.gz` | The original unconditional summary, quantile cut points and bucketed summary for every leg |
+| `legs_queries.csv.gz` | 150 query feature rows (15% of values removed; one exact match; one with no features) |
+| `legs_knn_reference.csv.gz` | The original KNN and inverse-distance KNN predictions (neighbours, distances, summaries) at four settings |
+
+Used by `tests/legs/test_legs.py`. The original methods received the legs
+through minimal stand-ins for their own leg type; no other part of the
+original leg research was involved.
 
 Floats are written with 17 significant digits, so values round-trip exactly.
 

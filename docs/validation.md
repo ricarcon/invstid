@@ -26,7 +26,8 @@ calculation:
 Result: 33 numeric columns agree to within **3.4×10⁻¹⁴** (most bit-for-bit;
 the largest differences are in Energy's rolling sums, from floating-point
 summation order), and every flag, label and warm-up pattern is identical.
-The comparison runs on every supported pandas version in CI.
+The comparison ran on every supported pandas version in CI up to version
+0.4.0; see section 10 for how releases are validated now.
 
 The datasets and column mapping are described in
 [`tests/fixtures/README.md`](../tests/fixtures/README.md).
@@ -167,19 +168,86 @@ in the last bit between Python versions.)
 - exclusion windows;
 - pairwise eligibility;
 - validation errors;
-- the scikit-learn backend against the NumPy backend (in a CI job with the
-  `ml` extra);
+- the scikit-learn backend against the NumPy backend (with the `ml`
+  extra);
 - Brier score, log loss and calibration against hand-worked values;
 - an out-of-sample evaluation on synthetic data whose skill must be near zero.
 
-## 7. Examples and packaging
+## 7. Version 0.5 additions
+
+Each extracted component was run, in its original form, on synthetic inputs,
+and the outputs were stored as fixtures. Recomputed with the package on the
+platform that produced the fixtures, every value is **bit-for-bit
+identical**. On other platforms, Python versions and NumPy builds,
+summation order differs: on the Linux, macOS and Windows CI runners
+(Python 3.10–3.13) the largest difference was 6.5×10⁻¹² relative. The tests for ATR, SESO, DailyZ and Session VWAP, the
+terrain and heatmap models and the leg predictors therefore compare
+floating-point values to a relative tolerance of 10⁻⁹ (absolute 10⁻¹²).
+Identifiers, positions, bins, counts and labels, Impulse, the data tooling
+and the leg outcome definitions are compared exactly.
+
+**Supplementary indicators.** ATR, SESO, DailyZ and Session VWAP (19
+columns, for the CME, New York calendar-day and UTC-day sessions) on the
+three indicator datasets of section 1. All identical. Hand-worked cases
+cover both ATR smoothing modes, the regression slope, flat windows and
+session boundaries.
+
+**Impulse.** Body stress and both thresholds on the three indicator
+datasets, with default settings and two shorter lookbacks (the fixtures),
+and on two generated 40,000-bar datasets and an unsorted 5,000-bar dataset
+with missing prices, with five settings: identical, including buckets and
+extreme flags. The streaming class gives the same values as the batch
+function. Hand-worked cases cover scoring before updating, separate bucket
+and colour histories, bars outside every bucket and the doji option.
+
+**Data.** 20,000 synthetic trades with irregular gaps and about 0.3% bad
+prices (missing, NaN, infinite) were turned into 60-, 120- and 300-second
+candles by the original candle builder and by `CandleBuilder`: identical
+(the 120-second candles are a fixture). 2,850 one-minute bars with 150
+removed (so some buckets hold a single bar) were aggregated into two-minute
+bars: identical opens, highs, lows, closes, volumes, trade counts and bar
+counts. The bar rules accept and reject the same bars as the original
+validation on ten constructed cases, and `price_on_grid` agrees on its edge
+cases.
+
+**Terrain and heatmap.** A synthetic universe of 13 instruments with
+different lengths, a flat stretch (zero-variance windows), missing days and
+one series too short for the window. Snapshots at three settings (window and
+bins 60/25, 252/40, 20/7): bin edges, densities, peaks, tail masses, current
+z-scores, hot and cold lists, concentration, top-k share, entropy and notes
+are identical. Aligned time series: identical. Heatmap: 160 node lists (ten
+dates × every colour, size and grouping option), including an instrument
+without prices and one without a market value, are identical, and so is the
+baseline over ten dates.
+
+**Leg prediction.** 2,110 ZigZag legs from 30,000 synthetic bars, with ATR
+as the scale; the original methods received them through minimal stand-ins
+for their own leg type. The next-leg outcomes of 2,109 leg pairs are
+identical. So are the unconditional summary, the bucketed summaries for
+every leg (13 buckets, including a missing-value bucket and unseen
+buckets), and KNN and inverse-distance KNN predictions for 150 queries with
+15% missing features, an exact match and a query with nothing to compare, at
+four settings of `k`, minimum overlap and weighting: neighbour positions,
+distances, probabilities and quartiles.
+
+The ZigZag detector and the leg features are new. They are tested on
+hand-built price paths (pivot confirmation, the same-bar extension rule, the
+start-up tie rule) and on properties: alternation, confirmation after the
+pivot, pivots at highs and lows, and the reversal amount.
+
+**Construction effects.** Example 10 shows that predicting full reversals
+from leg size beats the base rate even on a random walk, because of how
+ZigZag legs are built. The [leg documentation](legs/overview.md) explains
+this; it is a property of the definitions, not evidence of predictability.
+
+## 8. Examples and packaging
 
 Every script in `examples/` and `scripts/` runs in the test suite from a
-temporary directory. CI also builds the wheel, installs it into a clean
-virtual environment without the repository on the path, and runs a smoke
-test.
+temporary directory. Release validation also builds the wheel, installs it
+into a clean virtual environment without the repository on the path, and
+runs a smoke test.
 
-## 8. Comparison with TradingView
+## 9. Comparison with TradingView
 
 The indicators were first written in TradingView Pine Script. During
 development, the original Python implementations of three indicators were
@@ -199,6 +267,21 @@ to repeat the comparison on your own data.
 **Not established:** TradingView agreement for Stretch, Cumulative Stretch
 and ESZS has not been formally measured. Displacement has no Pine Script
 version; the Python implementation is canonical.
+
+## 10. Platform coverage
+
+Versions 0.1.0 to 0.4.0 were tested in GitHub Actions on Linux, Windows and
+macOS for Python 3.10–3.13, against the minimum supported NumPy and pandas,
+and with the optional scikit-learn backend, before each merge.
+
+GitHub Actions has since been disabled for this repository, and validation is
+local. **Cross-platform validation of 0.5.0 is incomplete.** Its final
+commit was validated on Windows with Python 3.12: current NumPy and pandas,
+the minimum supported NumPy and pandas, and the scikit-learn backend. An
+earlier revision ran on the Linux, Windows and macOS runners. There, only the
+reference-equivalence tests named in section 7 differed, by at most
+6.5×10⁻¹² relative, which led to the tolerance described there. The final
+commit has not been run on Linux or macOS, or on Python 3.10, 3.11 or 3.13.
 
 ## Running the tests
 

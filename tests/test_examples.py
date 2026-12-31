@@ -31,6 +31,9 @@ def test_examples_are_discovered():
         "07_indicator_profile.py",
         "08_bootstrap_and_effect_sizes.py",
         "09_state_space_analogues.py",
+        "10_leg_sequences.py",
+        "11_terrain_and_heatmap.py",
+        "12_candles_from_trades.py",
     ]
 
 
@@ -44,6 +47,10 @@ def test_example_runs(script: Path, tmp_path: Path):
     if script.stem == "03_parity_check":
         assert "independent_reference.csv" in output
         assert output.count("max |error| <= 1e-09: PASS") == 1
+    if script.stem == "10_leg_sequences":
+        assert "construction effect" in output and "Brier score" in output
+    if script.stem == "12_candles_from_trades":
+        assert "Validation issues: 0" in output and "inconsistent" in output
     if script.stem == "04_sessions_and_streaming":
         assert "Streaming ESZS equals batch ESZS exactly: True" in output
         assert "Streaming Displacement equals batch Displacement exactly: True" in output

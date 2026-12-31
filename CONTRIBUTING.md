@@ -38,8 +38,23 @@ pytest                    # full suite, including examples
 python scripts/generate_figures.py   # only if you changed plotting or indicator output
 ```
 
-CI runs the same checks on Linux, Windows and macOS for Python 3.10–3.13,
-and installs the built wheel into a clean environment.
+Validation is local. GitHub Actions is disabled for this repository (the
+workflow definition in `.github/workflows/` is kept for possible future
+use), so no checks run automatically on pull requests. Before merging, a
+maintainer runs, locally:
+
+- `ruff format --check .` and `ruff check .`;
+- the full test suite, with warnings treated as errors;
+- the test suite against the minimum supported NumPy and pandas;
+- the tests of the optional scikit-learn backend (`ml` extra);
+- a wheel and sdist build, installed into a clean environment and
+  smoke-tested;
+- for releases, a publication audit of every commit (identity, messages,
+  paths, added lines and fixtures) and an anonymous install from the
+  release tag.
+
+The results, including the platforms and versions tested, are recorded in
+the pull request.
 
 ## Standards
 
@@ -75,7 +90,8 @@ General expectations:
 2. Make your change with tests and documentation.
 3. Add an entry under **Unreleased** in the CHANGELOG.
 4. Open a pull request and complete the template.
-5. A maintainer will review. All CI checks must pass before merging.
+5. A maintainer will review and run the local validation above; the
+   results are recorded in the pull request before it is merged.
 
 ## Licensing of contributions
 

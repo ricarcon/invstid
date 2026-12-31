@@ -25,6 +25,7 @@ output/
 # Never commit market data or platform exports
 *.parquet
 data/
+!/src/invstid/data/
 exports/
 
 # Editors and OS

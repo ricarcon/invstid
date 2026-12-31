@@ -18,7 +18,8 @@ src/invstid/
 │   ├── vector.py          Vector
 │   ├── energy.py          Energy (core indicator)
 │   ├── crowding.py        Crowding
-│   └── displacement.py    Displacement (streaming class + batch wrapper)
+│   ├── displacement.py    Displacement (streaming class + batch wrapper)
+│   └── atr.py, seso.py, dailyz.py, vwap.py, impulse.py   supplementary indicators (SUPPLEMENTARY_INDICATORS)
 ├── sessions.py            Session calendars for gap normalization
 ├── synthetic.py           Seeded synthetic OHLCV generator
 ├── parity.py              Reference-data comparator
@@ -36,6 +37,17 @@ src/invstid/
 │   ├── space.py           StateSpace, StateSpaceConfig: scaling, distances, neighbour search
 │   ├── summary.py         Neighborhood: probabilities, confidence, outcome summaries
 │   └── evaluation.py      out-of-sample scores, calibration
+├── data/                  Data plumbing (see data.md)
+│   ├── providers.py       BarProvider interface; frame, CSV and synthetic providers
+│   ├── candles.py         CandleBuilder: trades to epoch-aligned candles
+│   └── bars.py            validate_bars, normalize_bars, aggregate_bars
+├── terrain/               Cross-sectional models (see terrain/overview.md)
+│   ├── terrain.py         rolling z-scores, terrain snapshot and summary, aligned time series
+│   └── heatmap.py         treemap heatmap nodes and baselines
+├── legs/                  Leg sequences (see legs/overview.md)
+│   ├── zigzag.py          ZigZag leg detector
+│   ├── outcomes.py        next-leg outcomes and leg features
+│   └── predictors.py      unconditional, bucketed and KNN leg predictors
 ├── plotting.py            Matplotlib panels (optional "viz" extra)
 ├── _pine.py               Rolling primitives (EMA variants, z-score, percent rank, …)
 └── _validation.py         Input checking and normalization
@@ -57,7 +69,10 @@ halfway through a calculation.
 
 **Prefixed output columns.** Every output column starts with the indicator
 name (`stretch_…`, `vector_…`, `crowding_…`), so all seven can be added to
-one frame (`add_indicators`) without clashes. A test enforces that adding
+one frame (`add_indicators`) without clashes. The five supplementary
+indicators (ATR, SESO, DailyZ, Session VWAP, Impulse) follow the same conventions;
+`add_indicators` adds them only when named, so its default output has not
+changed since v0.1. A test enforces that adding
 all indicators together gives the same values as adding each alone.
 
 **Input normalization.** `_validation.prepare_ohlcv` is the single entry
@@ -68,7 +83,7 @@ price and volume columns to floats. Each indicator documents which columns
 it requires.
 
 **Batch and streaming.** Indicators whose original definition is a bar-by-bar
-state machine (ESZS, Displacement) are implemented as streaming classes with
+state machine (ESZS, Displacement, ATR, SESO, DailyZ) are implemented as streaming classes with
 an `update()` method. Their batch functions drive the same class, so the two
 modes cannot diverge (tests assert exact equality). The other indicators are
 vectorized pandas computations.
@@ -105,6 +120,14 @@ outcomes (R, returns, …) ──► bootstrap_ci, effect sizes ◄┘    holdou
 
 indicators + forward outcomes ──► StateSpace.fit ──► query / query_frame ──► Neighborhood
                                         └──────────► evaluate_out_of_sample ──► skill vs base rates
+
+trades ──► CandleBuilder ──► candles ──► validate_bars / normalize_bars ──► aggregate_bars
+your source ──► BarProvider.stream() ──► Bar records ──► streaming indicators / to_frame()
+
+closes per instrument ──► terrain_snapshot ──► density, peaks, summary ──► heatmap_nodes
+                     └──► terrain_timeseries
+
+OHLCV ──► zigzag_legs ──► leg_features + next_leg_outcomes ──► Unconditional / Bucketed / KNN predictors
 ```
 
 The simulation engine has its own [architecture page](simulation/overview.md).
@@ -122,7 +145,8 @@ implicit assumptions. Every execution choice is a named policy.
 | pytest, ruff, build (dev) | Tests, linting, packaging |
 
 There are no network calls, data-vendor clients or broker integrations in
-the package.
+the package. `invstid.data.BarProvider` is the interface through which you
+connect your own source.
 
 ## Testing strategy
 
@@ -135,6 +159,7 @@ properties, and end-to-end runs of every example.
 
 New capabilities (see the [roadmap](roadmap.md)) are added as sibling
 subpackages (`invstid.simulation` since v0.2, `invstid.stats` since v0.3,
-`invstid.statespace` since v0.4) that consume the same DataFrame conventions. A new indicator should follow the conventions above
+`invstid.statespace` since v0.4, `invstid.data`, `invstid.terrain` and
+`invstid.legs` since v0.5) that consume the same DataFrame conventions. A new indicator should follow the conventions above
 and come with a documentation page, reference tests and an independent
 calculation; see [CONTRIBUTING.md](../CONTRIBUTING.md).
