@@ -113,7 +113,7 @@ jobs:
           plot_indicators(frame.tail(200)).savefig("smoke.png")
           print("invstid", invstid.__version__, "installed from", invstid.__file__)
           EOF
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
