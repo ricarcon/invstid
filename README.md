@@ -15,7 +15,9 @@ reproducible on the seeded synthetic data that ships with the package.
 The seven indicators are the same ones presented on [INVSTID.com](https://invstid.com),
 with the same default parameters. Since v0.2, an event-driven
 [simulation engine](docs/simulation/overview.md) backtests ideas on bar data
-with explicit, documented execution semantics.
+with explicit, documented execution semantics; since v0.3,
+[statistical tools](docs/statistics/overview.md) for dependent data help tell
+patterns from noise.
 
 ![Price and the seven INVSTID indicators on synthetic 5-minute bars](docs/images/overview.png)
 
@@ -41,7 +43,7 @@ with explicit, documented execution semantics.
 Python 3.10 or later. The core needs only NumPy and pandas; plotting needs matplotlib.
 
 ```bash
-pip install "invstid[viz] @ git+https://github.com/ricarcon/invstid.git@v0.2.0"
+pip install "invstid[viz] @ git+https://github.com/ricarcon/invstid.git@v0.3.0"
 ```
 
 For development:
@@ -122,6 +124,27 @@ separate, explicit steps. See the [overview](docs/simulation/overview.md),
 the [execution contract](docs/simulation/execution_contract.md) and the
 [limitations](docs/simulation/overview.md#limitations).
 
+## Statistics
+
+`invstid.stats` is built for time-ordered, dependent data: forward returns
+and excursions, conditional tables, threshold transitions and excursions,
+block and stationary bootstrap intervals, effect sizes, chronological splits
+with gaps, and reproducibility records.
+
+```python
+import invstid
+from invstid import stats
+
+bars = invstid.add_indicators(invstid.generate_ohlcv(20_000, seed=1), ["stretch"])
+profile = stats.profile_indicator(bars, "stretch_z_adjusted", horizons=(1, 12), bootstrap=True, seed=1)
+print(profile.summary())
+```
+
+See the [statistics overview](docs/statistics/overview.md),
+[bootstrap and effect sizes](docs/statistics/bootstrap_and_effect_sizes.md) and
+[experiment design](docs/statistics/experiment_design.md). The case studies use
+synthetic data and make no predictive claims.
+
 ## Examples
 
 | Script | Shows |
@@ -132,6 +155,8 @@ the [execution contract](docs/simulation/execution_contract.md) and the
 | [`examples/04_sessions_and_streaming.py`](examples/04_sessions_and_streaming.py) | Session configuration for gap normalization; streaming use |
 | [`examples/05_signal_strategy_backtest.py`](examples/05_signal_strategy_backtest.py) | A bar-close signal through `SignalStrategy`; ambiguity bounds, costs, performance summary |
 | [`examples/06_resting_limit_orders.py`](examples/06_resting_limit_orders.py) | A custom `ExecutionSpec` with resting limits, barriers, expiry and full disposition accounting |
+| [`examples/07_indicator_profile.py`](examples/07_indicator_profile.py) | Profile an indicator on training data, then test the most striking pattern out of sample |
+| [`examples/08_bootstrap_and_effect_sizes.py`](examples/08_bootstrap_and_effect_sizes.py) | Interval coverage of iid and block bootstraps on dependent data; effect sizes |
 
 ```bash
 python examples/01_quickstart.py
@@ -146,7 +171,8 @@ python examples/01_quickstart.py
   outputs recorded from those original implementations on synthetic data are
   reproduced to within 4×10⁻¹⁴ (most columns exactly), including warm-up and
   labels. The simulation engine reproduces the original engine's records
-  exactly on 265 synthetic execution scenarios; see [Validation](docs/validation.md).
+  exactly on 265 synthetic execution scenarios, and the statistics extracted
+  with them reproduce the original research functions; see [Validation](docs/validation.md).
 - **Independent calculations.** Tests recompute the indicators with plain
   Python loops and the `statistics` module, and check hand-worked examples.
 - **Reproducible data.** [Synthetic data](docs/synthetic_data.md) with
@@ -168,16 +194,16 @@ See the [architecture overview](docs/architecture.md) for how the package is org
 - [Sessions and gap normalization](docs/sessions.md)
 - [Synthetic data](docs/synthetic_data.md)
 - [Parity checks](docs/parity.md)
+- Statistics: [Overview](docs/statistics/overview.md) · [Bootstrap and effect sizes](docs/statistics/bootstrap_and_effect_sizes.md) · [Experiment design](docs/statistics/experiment_design.md)
 - Simulation: [Overview](docs/simulation/overview.md) · [Execution contract](docs/simulation/execution_contract.md) · [Writing strategies](docs/simulation/strategies.md) · [Costs and performance](docs/simulation/costs_and_performance.md)
 - [Validation and testing](docs/validation.md)
 - [Roadmap](docs/roadmap.md)
 
 ## Roadmap
 
-v0.1 provided indicators, data and validation tooling; v0.2 adds the
-simulation and backtesting engine. Planned next: a statistics and
-research-analysis toolkit (v0.3), KNN state-space analysis (v0.4), and
-advanced models and data tooling (v0.5). See the [roadmap](docs/roadmap.md).
+v0.1 provided indicators, data and validation tooling, v0.2 the simulation
+and backtesting engine, and v0.3 the statistics toolkit. Planned next: KNN
+state-space analysis (v0.4) and advanced models and data tooling (v0.5). See the [roadmap](docs/roadmap.md).
 
 ## Contributing
 

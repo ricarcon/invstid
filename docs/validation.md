@@ -95,14 +95,52 @@ backtesting platform. The semantics are defined by the
 [execution contract](simulation/execution_contract.md), not by agreement with
 another tool.
 
-## 5. Examples and packaging
+## 5. Statistics
+
+The statistics in v0.3 come from two sources.
+
+**Extracted from the research code.** Quantile conventions (unweighted and
+weighted), distribution diagnostics, forward return, label, MFE and MAE,
+threshold transitions, excursions, run hazards and per-bucket outcome
+summaries. The original functions were run on stored synthetic inputs (5,000
+bars with Stretch, ESZS and Energy, a tie-heavy rounded series, runs of
+rising and falling closes, and six weighted samples), and their outputs were
+saved in `tests/fixtures/reference/stats_*`.
+`tests/stats/test_reference_equivalence.py` requires:
+
+- forward outcomes, transitions, excursions and unweighted quantiles to be
+  identical;
+- weighted quantiles to agree to within 10⁻¹² (the package normalizes
+  weights itself, which can change the last bit);
+- diagnostics that the original code only printed to agree to the printed
+  precision.
+
+One deliberate difference: a bucket with a single observation reports a
+missing standard deviation, where the original printed 0.
+
+**New.** Bootstrap, effect sizes, splits, records and the profiler have no
+private counterpart. They are checked independently:
+
+- Cliff's delta and the probability of superiority against brute-force pair counts;
+- Cohen's d and Hedges' g against the `statistics` module and the gamma-function correction;
+- iid bootstrap standard errors and interval widths against normal theory;
+- block bootstraps on an AR(1) series against its known long-run variance;
+- the stationary bootstrap's mean block length;
+- contiguity of moving blocks;
+- reproducibility from seeds;
+- split boundaries and gaps;
+- fingerprint sensitivity and round trips of experiment records.
+
+Example 08 also reports interval coverage over repeated simulations.
+
+## 6. Examples and packaging
 
 Every script in `examples/` and `scripts/` runs in the test suite from a
 temporary directory. CI also builds the wheel, installs it into a clean
 virtual environment without the repository on the path, and runs a smoke
 test.
 
-## 6. Comparison with TradingView
+## 7. Comparison with TradingView
 
 The indicators were first written in TradingView Pine Script. During
 development, the original Python implementations of three indicators were

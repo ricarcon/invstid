@@ -8,6 +8,38 @@ Changes to published indicator values are treated as breaking changes.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+Statistics for dependent, time-ordered data. Everything in 0.2.0 is unchanged.
+
+### Added
+
+- `invstid.stats`:
+  - distributions: `quantiles`, `weighted_quantile(s)` (a weighted extension
+    that reduces exactly to NumPy's linear quantile under equal weights), and
+    `describe_distribution` (moments, tail fractions, extreme z-scores);
+  - forward outcomes: `add_forward_outcomes` (forward return, three-way label,
+    MFE and MAE for one or more horizons);
+  - conditional analysis: `conditional_outcomes`, `threshold_transitions`,
+    `excursions` and `run_hazard`;
+  - bootstrap: `bootstrap_ci`, `bootstrap_difference`,
+    `block_length_sensitivity` and `bootstrap_indices`, with iid, moving-block,
+    circular and stationary resampling;
+  - effect sizes: `cohens_d`, `hedges_g` (exact correction), `cliffs_delta`
+    and `probability_of_superiority`;
+  - experiment design: `holdout_split` and `walk_forward_splits` with gaps,
+    `fingerprint` and `ExperimentRecord`;
+  - indicator profiling: `profile_indicator` and `IndicatorProfile`;
+  - figures: `invstid.stats.plotting` (`plot_distribution`,
+    `plot_conditional_outcomes`, `plot_bootstrap`).
+- Examples 07 (indicator profile with an out-of-sample check) and 08
+  (bootstrap coverage on dependent data, effect sizes). Both are synthetic
+  case studies with no predictive claims.
+- Documentation: statistics overview, bootstrap and effect sizes, experiment design.
+- Tests: reference equivalence with the original research functions on
+  synthetic inputs, and independent checks (brute force, hand-worked
+  examples, normal theory, AR(1) dependence).
+
 ## [0.2.0] - 2026-12-31
 
 Event-driven simulation and backtesting. Everything in 0.1.0 is unchanged:
@@ -68,6 +100,7 @@ First public release.
   independent calculations, edge cases, synthetic-data properties and
   example runs. CI on Linux, Windows and macOS for Python 3.10–3.13.
 
-[Unreleased]: https://github.com/ricarcon/invstid/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ricarcon/invstid/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ricarcon/invstid/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ricarcon/invstid/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ricarcon/invstid/releases/tag/v0.1.0

@@ -37,6 +37,17 @@ scenario catalogue, whose bars come from `tests/simulation/scenarios.market_bars
 omitted from `policy_ids`, because their names depend on the module that
 defines them.
 
+### Statistics
+
+| File | Content |
+| --- | --- |
+| `stats_input.csv.gz` | 5,000 bars from `generate_ohlcv(5000, seed=31)` with default Stretch, ESZS and Energy, plus Stretch rounded to one decimal (exact ties) |
+| `stats_runs_input.csv.gz` | Lengths of runs of rising or falling closes in those bars, and the 3-bar return after each run |
+| `stats_weighted_input.csv.gz` | Six value/weight samples (sizes 1 to 200; one with equal weights) |
+| `stats_*_reference.csv.gz` | Outputs of the original research functions on those inputs: quantiles, forward outcomes, transitions, excursions, and printed diagnostics (with their printed precision) |
+
+They are used by `tests/stats/test_reference_equivalence.py`.
+
 Floats are written with 17 significant digits, so values round-trip exactly.
 
 The fixtures are frozen. If an intentional change alters an indicator's

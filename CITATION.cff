@@ -6,13 +6,14 @@ abstract: >-
   INVSTID provides documented, tested market-state indicators (Stretch,
   Cumulative Stretch, ESZS, Vector, Energy, Crowding and Displacement), a
   seeded synthetic OHLCV generator, tools for checking parity with other
-  implementations, and an event-driven simulation engine with explicit
-  execution semantics.
+  implementations, an event-driven simulation engine with explicit
+  execution semantics, and statistics for dependent data (block bootstrap,
+  effect sizes, conditional and forward-outcome analysis).
 authors:
   - family-names: Contreras
     given-names: Rick
     website: "https://rcontre.dev"
-version: 0.2.0
+version: 0.3.0
 date-released: "2026-12-31"
 license: Apache-2.0
 repository-code: "https://github.com/ricarcon/invstid"
@@ -24,3 +25,4 @@ keywords:
   - time series
   - synthetic data
   - backtesting
+  - bootstrap

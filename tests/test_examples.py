@@ -28,6 +28,8 @@ def test_examples_are_discovered():
         "04_sessions_and_streaming.py",
         "05_signal_strategy_backtest.py",
         "06_resting_limit_orders.py",
+        "07_indicator_profile.py",
+        "08_bootstrap_and_effect_sizes.py",
     ]
 
 

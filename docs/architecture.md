@@ -27,6 +27,11 @@ src/invstid/
 │   ├── fills.py, chronology.py, horizon.py, …   execution semantics
 │   ├── accounting.py        ExecutionRecord, TradeRecord, execution_metrics
 │   └── strategy.py, costs.py, performance.py    SignalStrategy, explicit costs, summaries
+├── stats/                 Statistics for dependent data (see statistics/overview.md)
+│   ├── distribution.py, forward.py, conditional.py   descriptive and conditional analysis
+│   ├── bootstrap.py, effect_size.py                  uncertainty and effect sizes
+│   ├── experiment.py, profiling.py                   splits, reproducibility, indicator profiles
+│   └── plotting.py                                   figures (optional "viz" extra)
 ├── plotting.py            Matplotlib panels (optional "viz" extra)
 ├── _pine.py               Rolling primitives (EMA variants, z-score, percent rank, …)
 └── _validation.py         Input checking and normalization
@@ -89,6 +94,10 @@ computed DataFrame + reference CSV ──► compare_to_reference ──► Pari
 OHLCV ──► SignalStrategy or ExecutionSpec ──► run ──► ExecutionRecords ──► execution_metrics
                                                           │
                                                           └──► apply_costs ──► performance_summary
+
+OHLCV + indicators ──► add_forward_outcomes ──► conditional_outcomes / profile_indicator
+                                                     │
+outcomes (R, returns, …) ──► bootstrap_ci, effect sizes ◄┘    holdout_split / ExperimentRecord
 ```
 
 The simulation engine has its own [architecture page](simulation/overview.md).
@@ -117,7 +126,6 @@ properties, and end-to-end runs of every example.
 ## Extending
 
 New capabilities (see the [roadmap](roadmap.md)) are added as sibling
-subpackages (`invstid.simulation` since v0.2; `invstid.stats` and others
-planned) that consume the same DataFrame conventions. A new indicator should follow the conventions above
+subpackages (`invstid.simulation` since v0.2, `invstid.stats` since v0.3) that consume the same DataFrame conventions. A new indicator should follow the conventions above
 and come with a documentation page, reference tests and an independent
 calculation; see [CONTRIBUTING.md](../CONTRIBUTING.md).
