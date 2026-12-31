@@ -97,6 +97,33 @@ def test_signal_strategy_matches_independent_model(market, one_at_a_time):
         assert row.exit_time == exit_time
 
 
+def test_holding_period_spanning_a_session_gap_checks_every_held_bar():
+    """A signal on the last bar before a gap is managed on the held bars after it (regression)."""
+    times = pd.to_datetime(
+        ["2024-07-05 20:45", "2024-07-05 20:50", "2024-07-05 20:55", "2024-07-07 22:00", "2024-07-07 22:05",
+         "2024-07-07 22:10"],
+        utc=True,
+    )  # fmt: skip
+    bars = pd.DataFrame(
+        {
+            "timestamp_utc": times,
+            "open": [100.0, 100.0, 100.0, 110.0, 111.0, 112.0],
+            "high": [100.5, 100.5, 100.5, 111.0, 112.0, 113.0],
+            "low": [99.5, 99.5, 99.5, 109.5, 110.5, 111.5],
+            "close": [100.0, 100.0, 100.0, 111.0, 112.0, 112.5],
+            "volume": [1, 1, 1, 1, 1, 1],
+        }
+    )
+    signal = lambda b: pd.Series([0, 0, 1, 0, 0, 0], index=b.index)  # noqa: E731
+    strategy = SignalStrategy("gap", signal, stop_distance=2.0, target_r=1.0, hold_bars=2, bar_minutes=5)
+    record = next(r for r in strategy.run(bars).executions if r.filled)
+    # The weekend gap opens through the target: an exit at the open of the first bar after the gap,
+    # not a time exit two bars later.
+    assert (record.exit_reason, record.exit_price) == ("TP", 110.0)
+    assert record.exit_time == pd.Timestamp("2024-07-07 22:05", tz="UTC")
+    assert record.policy_ids["horizon"] == "HeldBarsHorizon"
+
+
 def test_future_bars_cannot_change_entries(market):
     strategy = SignalStrategy("x", crossing_signal(), stop_distance=15.0, hold_bars=10)
     base = strategy.run(market)

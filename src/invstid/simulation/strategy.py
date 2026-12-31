@@ -80,6 +80,23 @@ def _stop_rule(fill_price: float, reference: ReferenceFrame) -> float:
 
 
 @dataclass(frozen=True)
+class HeldBarsHorizon(BarCountHorizon):
+    """A :class:`BarCountHorizon` whose stop and target scan ends at the close of the timeout bar.
+
+    ``BarCountHorizon`` scans a wall-clock window of ``bars * bar_minutes``
+    after the fill. When the held bars span a session or weekend gap, that
+    window ends before the timeout bar, and bars inside the holding period
+    would not be checked. This horizon covers exactly the held bars. Without
+    a gap the two windows are identical.
+    """
+
+    scan_end: pd.Timestamp | None = None
+
+    def scan_end_time(self, fill) -> pd.Timestamp:
+        return self.scan_end if self.scan_end is not None else super().scan_end_time(fill)
+
+
+@dataclass(frozen=True)
 class SignalStrategy:
     """A bar-close signal with a fixed-distance stop, an R-multiple target and a time exit.
 
@@ -189,6 +206,11 @@ class SignalStrategy:
         minutes = self.bar_minutes or _infer_bar_minutes(bars[TIMESTAMP_COLUMN])
         found = self.candidates(bars)
         closes = bars["close"].to_numpy(dtype=float)
+        bar_closes = bars[TIMESTAMP_COLUMN] + pd.Timedelta(minutes=minutes)
+
+        def horizon_rule(candidate: CandidateEvent, reference: ReferenceFrame, fill) -> HeldBarsHorizon:
+            timeout_bar = min(candidate.detected_index + self.hold_bars, len(bars) - 1)
+            return HeldBarsHorizon(bars=self.hold_bars, bar_minutes=minutes, scan_end=bar_closes.iloc[timeout_bar])
 
         def reference_values(candidate: CandidateEvent, signal_data: pd.DataFrame) -> dict:
             return {
@@ -211,6 +233,7 @@ class SignalStrategy:
             stop_rule=_stop_rule,
             target_rule=risk_multiple_target(_stop_rule, self.target_r),
             horizon_policy=BarCountHorizon(bars=self.hold_bars, bar_minutes=minutes),
+            horizon_rule=horizon_rule,
             concurrency_policy=OneAtATimePerFamily(self.name) if self.one_position_at_a_time else NoConcurrencyLimit(),
             execution_policy=self.execution_policy,
         )

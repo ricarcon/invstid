@@ -8,6 +8,61 @@ Changes to published indicator values are treated as breaking changes.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
+The final milestone: parameter search, an integrated research workflow,
+case studies, and a stable public API. Everything in 0.5.0 keeps working:
+all 352 public names of 0.5.0 are present with unchanged parameters, and the
+0.5.0 test suite passes apart from its version number and its list of
+example scripts. The roadmap is complete, and INVSTID is now in maintenance
+mode.
+
+### Added
+
+- `invstid.optimize`: grid search, a genetic algorithm and simulated
+  annealing over a user-supplied objective, recording every evaluation.
+  Extracted from the original research optimizers, which were tied to one
+  strategy configuration, and reproducing them exactly on synthetic
+  objectives (four new fixtures). The annealer reports both its best and its
+  final state. [Documentation](docs/optimize.md) on searching training data
+  only and judging the result out of sample.
+- `examples/13_research_workflow.py`: one reproducible study through the
+  whole toolkit, from synthetic data and an experiment record to a held-out
+  simulation of a rule chosen by grid search on training data. It makes no
+  claim of profitability; on random-walk data the training result does not
+  survive, which is what it demonstrates.
+- Three [case studies](docs/case_studies/README.md), each with a synthetic
+  script in `examples/case_studies/`: indicator validation and TradingView
+  parity methodology (including the vendor sensitivity of recursive
+  indicators), statistical profiling with intervals and effect sizes, and
+  simulation engine design and execution-contract validation. Established
+  findings from the original research are kept apart from illustrative
+  synthetic results. No strategies, settings or performance results are
+  included.
+- A public API and stability policy in the
+  [architecture](docs/architecture.md#public-api-and-stability) page.
+
+### Changed
+
+- Development status is now *Production/Stable*.
+- The [scope assessment](docs/scope_assessment.md) records the final
+  disposition of every unpublished component of the original system.
+- README, architecture, roadmap and validation pages describe the complete
+  toolkit; validation section 10 lists the platforms on which 1.0.0 was
+  tested. Cross-platform validation of 1.0.0 is incomplete: it was tested on
+  Windows with Python 3.12 only.
+
+### Fixed
+
+- `SignalStrategy` now checks stops and targets on every held bar when the
+  holding period spans a session or weekend gap. It used a wall-clock scan
+  window of `hold_bars × bar_minutes`, which ended before the timeout bar
+  whenever the bars had a gap, so the bars after the gap were skipped: a
+  trade could reach its time exit after its stop or target had been hit.
+  Results change only for such trades. Their `policy_ids["horizon"]` is now
+  `HeldBarsHorizon`. Found by the differential test in the simulation case
+  study. `BarCountHorizon` itself is unchanged.
+
 ## [0.5.0] - 2026-12-31
 
 Leg sequences, terrain and heatmap models, data tooling and five
@@ -185,7 +240,8 @@ First public release.
   independent calculations, edge cases, synthetic-data properties and
   example runs. CI on Linux, Windows and macOS for Python 3.10–3.13.
 
-[Unreleased]: https://github.com/ricarcon/invstid/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/ricarcon/invstid/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/ricarcon/invstid/compare/v0.5.0...v1.0.0
 [0.5.0]: https://github.com/ricarcon/invstid/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ricarcon/invstid/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ricarcon/invstid/compare/v0.2.0...v0.3.0

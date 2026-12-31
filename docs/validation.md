@@ -242,8 +242,8 @@ this; it is a property of the definitions, not evidence of predictability.
 
 ## 8. Examples and packaging
 
-Every script in `examples/` and `scripts/` runs in the test suite from a
-temporary directory. Release validation also builds the wheel, installs it
+Every script in `examples/`, `examples/case_studies/` and `scripts/` runs in
+the test suite from a temporary directory. Release validation also builds the wheel, installs it
 into a clean virtual environment without the repository on the path, and
 runs a smoke test.
 
@@ -277,11 +277,66 @@ and with the optional scikit-learn backend, before each merge.
 GitHub Actions has since been disabled for this repository, and validation is
 local. **Cross-platform validation of 0.5.0 is incomplete.** Its final
 commit was validated on Windows with Python 3.12: current NumPy and pandas,
-the minimum supported NumPy and pandas, and the scikit-learn backend. An
+NumPy 1.26.4 with pandas 2.1.4, and the scikit-learn backend. An
 earlier revision ran on the Linux, Windows and macOS runners. There, only the
 reference-equivalence tests named in section 7 differed, by at most
 6.5×10⁻¹² relative, which led to the tolerance described there. The final
 commit has not been run on Linux or macOS, or on Python 3.10, 3.11 or 3.13.
+
+**1.0.0 was validated locally on Windows 11 with Python 3.12.10 only:**
+
+| Configuration | NumPy | pandas | Other | Tests |
+| --- | --- | --- | --- | --- |
+| Current dependencies, warnings as errors | 2.6.0 | 3.1.2 | matplotlib | full suite, including every example and case-study script |
+| Oldest dependencies installable on Python 3.12, warnings as errors | 1.26.4 | 2.1.4 | matplotlib 3.8.4 | suite without the slow example runs |
+| Optional scikit-learn backend, warnings as errors | 2.6.0 | 3.1.2 | scikit-learn 1.10.0 | suite without the slow example runs |
+| Clean install of the built wheel, `viz` and `ml` extras | current | current | | smoke test outside the repository |
+
+The declared minimums, NumPy 1.24 and pandas 2.0, have no builds for
+Python 3.12 and were last tested in CI with version 0.4.0. **Linux, macOS
+and Python 3.10, 3.11 and 3.13 were not tested for 1.0.0.** The reference
+tests carry the tolerance of section 7 for the platform differences seen
+before.
+
+## 11. Version 1.0 additions
+
+**Optimizers.** The original grid, genetic-algorithm and annealing
+optimizers were run on two synthetic objectives defined in
+`tests/test_optimize.py` (arithmetic only), and their outputs were stored as
+fixtures. The package reproduces them: all 108 grid evaluations and the best
+point; for the genetic algorithm in four settings (four seeds, three
+with an ordering constraint, one stopping early at generation 24), every
+evaluation in order, the generation of each, and the per-generation best,
+mean and median; for annealing in three settings (60 to 250 iterations),
+every move, acceptance and score, and the final state. On the producing
+platform the values are identical; the tests use the relative tolerance of
+section 7, because random draws pass through platform maths libraries.
+Counts, generations and acceptances are compared exactly. The documented
+differences from the originals (local random generators with the same
+streams, the generalized constraint, `elitism=0`, separate best and final
+states) are covered by their own tests; see [parameter search](optimize.md).
+
+**Workflow and case studies.** `examples/13_research_workflow.py` and the
+three scripts in `examples/case_studies/` run in the test suite like every
+example, and the tests check the results the case studies quote as
+methodological checks: an independent recomputation of Impulse body stress
+within 10⁻⁹ with identical unscored bars, and exact agreement between
+`SignalStrategy` and an independent simulator on identity, fields and
+aggregates.
+
+**SignalStrategy across session gaps.** That comparison found a defect,
+fixed in 1.0.0: when a holding period spanned a session or weekend gap,
+`SignalStrategy` skipped stop and target checks on the bars after the gap.
+A regression test builds such a gap explicitly. The engine's reference
+equivalence (section 4) is unaffected, because `BarCountHorizon` is
+unchanged. See the [simulation case study](case_studies/simulation_validation.md).
+
+**Public API compatibility.** Every public name of 0.5.0 (352 names in 58
+modules, the package and each public module's `__all__`) is present in
+1.0.0 with the same parameters and defaults. The 0.5.0 test suite, run
+unchanged against 1.0.0, passes except for two assertions that list
+release contents: the version number and the list of example scripts. See
+section 10 for the platforms.
 
 ## Running the tests
 

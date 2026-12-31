@@ -113,3 +113,13 @@ Floats are written with 17 significant digits, so values round-trip exactly.
 The fixtures are frozen. If an intentional change alters an indicator's
 values or an execution record, it is a breaking change: document it in the
 CHANGELOG and explain how the fixtures were regenerated.
+
+### Parameter search (v1.0)
+
+| File | Content |
+| --- | --- |
+| `optimize_grid_reference.csv.gz` | The original grid optimizer's 108 evaluations of a synthetic four-parameter objective, with its best point |
+| `optimize_genetic_history.csv.gz`, `optimize_genetic_evaluations.csv.gz` | The original genetic algorithm's per-generation history and every evaluation, in four settings (with and without an ordering constraint; one stops early) |
+| `optimize_annealing_reference.csv.gz` | The original annealer's moves, acceptances and final state for a synthetic six-parameter objective, in three settings |
+
+The objectives are defined in `tests/test_optimize.py` and use only arithmetic. Used by `tests/test_optimize.py`.

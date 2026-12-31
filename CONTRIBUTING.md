@@ -13,8 +13,11 @@ By participating you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 - **Report a calculation discrepancy.** If your results differ from another
   implementation, include the parity table from `compare_to_reference`. Do
   not attach licensed market data or platform exports.
-- **Propose a feature.** Open a feature request before writing a large change,
-  so we can agree on scope. Check the [roadmap](docs/roadmap.md) first.
+- **Propose a feature.** INVSTID is in maintenance mode (see the
+  [roadmap](docs/roadmap.md)): bug fixes, compatibility updates and
+  documentation come first, and new features are unlikely to be added. Open
+  a feature request before writing any larger change, so we can agree on
+  scope.
 - **Improve documentation.** Corrections and clarifications are always valuable.
 
 Security issues: do **not** open a public issue; see [SECURITY.md](SECURITY.md).

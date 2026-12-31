@@ -6,8 +6,8 @@ plotting helpers, an event-driven simulation engine
 (:mod:`invstid.simulation`), statistics for dependent, time-ordered data
 (:mod:`invstid.stats`), k-nearest-neighbour state-space analysis
 (:mod:`invstid.statespace`), leg-sequence analysis (:mod:`invstid.legs`),
-cross-sectional terrain and heatmap models (:mod:`invstid.terrain`) and data
-tooling (:mod:`invstid.data`).
+cross-sectional terrain and heatmap models (:mod:`invstid.terrain`), data
+tooling (:mod:`invstid.data`) and parameter search (:mod:`invstid.optimize`).
 
 >>> import invstid
 >>> bars = invstid.generate_ohlcv(1_000, seed=7)
@@ -56,7 +56,7 @@ from invstid.parity import ParityResult, compare_to_reference, load_reference_cs
 from invstid.sessions import CME_EQUITY_FUTURES, US_EQUITY_RTH, Session
 from invstid.synthetic import SyntheticMarket, generate_ohlcv
 
-__version__ = "0.5.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "ATR",

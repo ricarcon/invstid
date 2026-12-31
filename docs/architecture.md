@@ -2,8 +2,7 @@
 
 INVSTID is a small, dependency-light Python library. The design goals
 are, in order: **exact, documented definitions**; **reproducibility**;
-**an API that composes with pandas**; and room to grow into the planned
-research platform without rewrites.
+**an API that composes with pandas**; and a stable public API.
 
 ## Package layout
 
@@ -48,13 +47,33 @@ src/invstid/
 │   ├── zigzag.py          ZigZag leg detector
 │   ├── outcomes.py        next-leg outcomes and leg features
 │   └── predictors.py      unconditional, bucketed and KNN leg predictors
+├── optimize.py            grid search, genetic algorithm, simulated annealing (see optimize.md)
 ├── plotting.py            Matplotlib panels (optional "viz" extra)
 ├── _pine.py               Rolling primitives (EMA variants, z-score, percent rank, …)
 └── _validation.py         Input checking and normalization
 ```
 
-Modules prefixed with `_` are internal. Everything else that is part of
-the public API is re-exported from `invstid`.
+Modules prefixed with `_` are internal. The indicators, sessions, synthetic
+data and parity tools are re-exported from `invstid`; each subpackage
+(`simulation`, `stats`, `statespace`, `data`, `terrain`, `legs`, `optimize`,
+`plotting`) exports its public names in `__all__`.
+
+## Public API and stability
+
+From 1.0.0 INVSTID follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The public API is every name exported from `invstid` and every name in the
+`__all__` of a public module, with the documented columns, parameters and
+defaults. Within 1.x:
+
+- public names are not removed or renamed, and parameters keep their meaning
+  and defaults;
+- published indicator values do not change: a change to an indicator's
+  output is a breaking change;
+- bug fixes may change results where they contradict the documentation, and
+  are listed in the [changelog](../CHANGELOG.md) under *Fixed*;
+- internal modules (prefixed with `_`) and the contents of `RunResult`,
+  `ExecutionRecord` metadata and `policy_ids` beyond their documented fields
+  may change.
 
 ## Conventions
 
@@ -128,7 +147,13 @@ closes per instrument ──► terrain_snapshot ──► density, peaks, summa
                      └──► terrain_timeseries
 
 OHLCV ──► zigzag_legs ──► leg_features + next_leg_outcomes ──► Unconditional / Bucketed / KNN predictors
+
+objective(params) ──► grid_search / genetic_search / simulated_annealing ──► OptimizationResult
+                         (on training splits only)                              └─► evaluate out of sample
 ```
+
+[`examples/13_research_workflow.py`](../examples/13_research_workflow.py)
+runs these flows together in one study.
 
 The simulation engine has its own [architecture page](simulation/overview.md).
 It follows the same conventions: frozen configuration, inputs normalized by
@@ -157,9 +182,11 @@ properties, and end-to-end runs of every example.
 
 ## Extending
 
-New capabilities (see the [roadmap](roadmap.md)) are added as sibling
-subpackages (`invstid.simulation` since v0.2, `invstid.stats` since v0.3,
-`invstid.statespace` since v0.4, `invstid.data`, `invstid.terrain` and
-`invstid.legs` since v0.5) that consume the same DataFrame conventions. A new indicator should follow the conventions above
-and come with a documentation page, reference tests and an independent
-calculation; see [CONTRIBUTING.md](../CONTRIBUTING.md).
+Capabilities were added as sibling modules (`invstid.simulation` in v0.2,
+`invstid.stats` in v0.3, `invstid.statespace` in v0.4, `invstid.data`,
+`invstid.terrain` and `invstid.legs` in v0.5, `invstid.optimize` in v1.0)
+that consume the same DataFrame conventions. The project is now in
+maintenance mode (see the [roadmap](roadmap.md)). An extension in your own
+code, such as a new indicator, should follow the conventions above and come
+with a documentation page, reference tests and an independent calculation;
+see [CONTRIBUTING.md](../CONTRIBUTING.md).

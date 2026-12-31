@@ -21,7 +21,14 @@ finds historical analogues of a market state and evaluates them out of sample;
 since v0.5, [leg-sequence analysis](docs/legs/overview.md), cross-sectional
 [terrain and heatmap models](docs/terrain/overview.md) and
 [data tooling](docs/data.md) (provider interface, candle building, bar
-validation) round out the research workflow.
+validation) round out the research workflow. Version 1.0 adds
+[parameter search](docs/optimize.md), an
+[end-to-end research example](examples/13_research_workflow.py) and
+[case studies](docs/case_studies/README.md) on how the components were
+validated, and commits to a [stable public API](docs/architecture.md#public-api-and-stability).
+
+**Status:** version 1.0 completes the roadmap. INVSTID is now in maintenance
+mode: bug fixes, compatibility updates and documentation corrections.
 
 ![Price and the seven INVSTID indicators on synthetic 5-minute bars](docs/images/overview.png)
 
@@ -60,7 +67,7 @@ Python 3.10 or later. The core needs only NumPy and pandas; plotting needs matpl
 (`viz` extra), and the optional scikit-learn search backend needs the `ml` extra.
 
 ```bash
-pip install "invstid[viz] @ git+https://github.com/ricarcon/invstid.git@v0.5.0"
+pip install "invstid[viz] @ git+https://github.com/ricarcon/invstid.git@v1.0.0"
 ```
 
 For development:
@@ -217,6 +224,29 @@ See [leg sequences](docs/legs/overview.md), [terrain and heatmap](docs/terrain/o
 and [data tooling](docs/data.md). Which parts of the original research system
 are and are not published is recorded in the [scope assessment](docs/scope_assessment.md).
 
+## Research workflow and parameter search
+
+`invstid.optimize` searches a parameter space for the values that maximize
+an objective you supply, by grid, genetic algorithm or simulated annealing,
+and records every evaluation. A search's best score is optimistic, so
+search on training data and judge the result on data the search never saw:
+
+```python
+from invstid.optimize import grid_search
+
+search = grid_search(lambda p: -((p["window"] - 40) ** 2), {"window": [20, 40, 60]})
+search.best_params, search.evaluations  # {'window': 40} and every evaluated point
+```
+
+[`examples/13_research_workflow.py`](examples/13_research_workflow.py) runs
+one reproducible study through the whole toolkit: synthetic data and an
+experiment record, indicators, a chronological split, a bootstrap profile
+with effect sizes, an out-of-sample state-space evaluation, a grid search of
+a deliberately simple rule on the training part, and a held-out simulation
+with costs. On random-walk data the training "edge" does not survive, which
+is the point. See [parameter search](docs/optimize.md) and the
+[case studies](docs/case_studies/README.md).
+
 ## Examples
 
 | Script | Shows |
@@ -233,6 +263,8 @@ are and are not published is recorded in the [scope assessment](docs/scope_asses
 | [`examples/10_leg_sequences.py`](examples/10_leg_sequences.py) | ZigZag legs, next-leg outcomes and a walk-forward comparison of leg predictors; a construction effect to beware of |
 | [`examples/11_terrain_and_heatmap.py`](examples/11_terrain_and_heatmap.py) | Terrain of a synthetic universe; aligned z-scores; treemap heatmap nodes |
 | [`examples/12_candles_from_trades.py`](examples/12_candles_from_trades.py) | Candles from a trade stream; validation, aggregation and a streaming provider |
+| [`examples/13_research_workflow.py`](examples/13_research_workflow.py) | One study end to end: data, indicators, statistics, analogues, a searched rule, simulation, held-out evaluation |
+| [`examples/case_studies/`](examples/case_studies/) | The synthetic halves of the three [case studies](docs/case_studies/README.md) |
 
 ```bash
 python examples/01_quickstart.py
@@ -249,8 +281,12 @@ python examples/01_quickstart.py
   labels. The simulation engine reproduces the original engine's records
   exactly on 265 synthetic execution scenarios, and the statistics extracted
   with them, like the state-space search, the terrain, heatmap, candle and
-  leg-prediction code of v0.5, reproduce the original research functions;
-  see [Validation](docs/validation.md).
+  leg-prediction code of v0.5 and the optimizers of v1.0, reproduce the
+  original research functions; see [Validation](docs/validation.md).
+- **Differential testing.** `SignalStrategy` is compared event by event with
+  an independent plain-Python simulator; the
+  [simulation case study](docs/case_studies/simulation_validation.md)
+  describes the method and a defect it found.
 - **Independent calculations.** Tests recompute the indicators with plain
   Python loops and the `statistics` module, and check hand-worked examples.
 - **Reproducible data.** [Synthetic data](docs/synthetic_data.md) with
@@ -278,6 +314,8 @@ See the [architecture overview](docs/architecture.md) for how the package is org
 - [Parity checks](docs/parity.md)
 - [State space](docs/statespace/overview.md)
 - [Leg sequences](docs/legs/overview.md) · [Terrain and heatmap](docs/terrain/overview.md) · [Data tooling](docs/data.md)
+- [Parameter search](docs/optimize.md)
+- Case studies: [Indicator validation and platform parity](docs/case_studies/indicator_validation.md) · [Statistical profiling](docs/case_studies/indicator_profiling.md) · [Simulation validation](docs/case_studies/simulation_validation.md)
 - Statistics: [Overview](docs/statistics/overview.md) · [Bootstrap and effect sizes](docs/statistics/bootstrap_and_effect_sizes.md) · [Experiment design](docs/statistics/experiment_design.md)
 - Simulation: [Overview](docs/simulation/overview.md) · [Execution contract](docs/simulation/execution_contract.md) · [Writing strategies](docs/simulation/strategies.md) · [Costs and performance](docs/simulation/costs_and_performance.md)
 - [Validation and testing](docs/validation.md)
@@ -288,8 +326,10 @@ See the [architecture overview](docs/architecture.md) for how the package is org
 
 v0.1 provided indicators, data and validation tooling, v0.2 the simulation
 and backtesting engine, v0.3 the statistics toolkit, v0.4 KNN state-space
-analysis and v0.5 leg sequences, terrain models and data tooling. Planned
-next: a stable, integrated research platform (v1.0). See the [roadmap](docs/roadmap.md).
+analysis, v0.5 leg sequences, terrain models and data tooling, and v1.0
+parameter search, the integrated workflow, case studies and a stable API.
+The roadmap is complete; the project is in maintenance mode. See the
+[roadmap](docs/roadmap.md).
 
 ## Contributing
 
