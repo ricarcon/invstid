@@ -1,6 +1,6 @@
 # Architecture
 
-INVSTID v0.1 is a small, dependency-light Python library. The design goals
+INVSTID is a small, dependency-light Python library. The design goals
 are, in order: **exact, documented definitions**; **reproducibility**;
 **an API that composes with pandas**; and room to grow into the planned
 research platform without rewrites.
@@ -22,6 +22,11 @@ src/invstid/
 ├── sessions.py            Session calendars for gap normalization
 ├── synthetic.py           Seeded synthetic OHLCV generator
 ├── parity.py              Reference-data comparator
+├── simulation/            Event-driven execution engine (see simulation/overview.md)
+│   ├── spec.py, runner.py   ExecutionSpec and the lifecycle walker
+│   ├── fills.py, chronology.py, horizon.py, …   execution semantics
+│   ├── accounting.py        ExecutionRecord, TradeRecord, execution_metrics
+│   └── strategy.py, costs.py, performance.py    SignalStrategy, explicit costs, summaries
 ├── plotting.py            Matplotlib panels (optional "viz" extra)
 ├── _pine.py               Rolling primitives (EMA variants, z-score, percent rank, …)
 └── _validation.py         Input checking and normalization
@@ -80,7 +85,16 @@ your OHLCV (or generate_ohlcv) ──► prepare_ohlcv ──► indicator ─�
                                    Session ─────────────┘ (Stretch, Cumulative Stretch, ESZS)
 
 computed DataFrame + reference CSV ──► compare_to_reference ──► ParityResult (metrics, aligned rows)
+
+OHLCV ──► SignalStrategy or ExecutionSpec ──► run ──► ExecutionRecords ──► execution_metrics
+                                                          │
+                                                          └──► apply_costs ──► performance_summary
 ```
+
+The simulation engine has its own [architecture page](simulation/overview.md).
+It follows the same conventions: frozen configuration, inputs normalized by
+`prepare_ohlcv` (in `SignalStrategy`), no mutation of caller data, and no
+implicit assumptions. Every execution choice is a named policy.
 
 ## Dependencies
 
@@ -102,8 +116,8 @@ properties, and end-to-end runs of every example.
 
 ## Extending
 
-New capabilities (see the [roadmap](roadmap.md)) will be added as sibling
-subpackages (`invstid.simulation`, `invstid.stats`, …) that consume the same
-DataFrame conventions. A new indicator should follow the conventions above
+New capabilities (see the [roadmap](roadmap.md)) are added as sibling
+subpackages (`invstid.simulation` since v0.2; `invstid.stats` and others
+planned) that consume the same DataFrame conventions. A new indicator should follow the conventions above
 and come with a documentation page, reference tests and an independent
 calculation; see [CONTRIBUTING.md](../CONTRIBUTING.md).

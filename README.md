@@ -13,7 +13,9 @@ documented down to its formula, tested against independent calculations, and
 reproducible on the seeded synthetic data that ships with the package.
 
 The seven indicators are the same ones presented on [INVSTID.com](https://invstid.com),
-with the same default parameters.
+with the same default parameters. Since v0.2, an event-driven
+[simulation engine](docs/simulation/overview.md) backtests ideas on bar data
+with explicit, documented execution semantics.
 
 ![Price and the seven INVSTID indicators on synthetic 5-minute bars](docs/images/overview.png)
 
@@ -39,7 +41,7 @@ with the same default parameters.
 Python 3.10 or later. The core needs only NumPy and pandas; plotting needs matplotlib.
 
 ```bash
-pip install "invstid[viz] @ git+https://github.com/ricarcon/invstid.git@v0.1.0"
+pip install "invstid[viz] @ git+https://github.com/ricarcon/invstid.git@v0.2.0"
 ```
 
 For development:
@@ -91,6 +93,35 @@ fig = plot_indicators(frame.tail(300), ["stretch", "vector", "crowding"])
 fig.savefig("indicators.png", dpi=130)
 ```
 
+## Simulation
+
+`invstid.simulation` turns candidate trades into fills, exits and R-multiple
+accounting, with every assumption explicit: when an order is active, what
+counts as a fill, which exit came first when a bar touches both, and what
+happens when the data ends. Every candidate is accounted for, filled or not.
+
+```python
+import invstid
+from invstid.simulation import SignalStrategy, execution_metrics
+
+
+def momentum(bars):
+    return (bars["close"] - bars["close"].shift(50)).fillna(0)
+
+
+bars = invstid.generate_ohlcv(5_000, seed=1)
+result = SignalStrategy("momentum", momentum, stop_distance=8.0, target_r=2.0, hold_bars=24).run(bars)
+print(execution_metrics(result.executions)["net_r"])
+```
+
+The engine supports immediate and resting limit fills, pending-order barriers
+and expiry, absolute and R-multiple stops and targets, bar-count, duration and
+boundary horizons, concurrency limits, and named policies for bars whose
+order of events cannot be known. Costs and performance summaries are
+separate, explicit steps. See the [overview](docs/simulation/overview.md),
+the [execution contract](docs/simulation/execution_contract.md) and the
+[limitations](docs/simulation/overview.md#limitations).
+
 ## Examples
 
 | Script | Shows |
@@ -99,6 +130,8 @@ fig.savefig("indicators.png", dpi=130)
 | [`examples/02_plot_indicators.py`](examples/02_plot_indicators.py) | Price and indicator panels saved as PNG |
 | [`examples/03_parity_check.py`](examples/03_parity_check.py) | Compare against a reference implementation or platform export |
 | [`examples/04_sessions_and_streaming.py`](examples/04_sessions_and_streaming.py) | Session configuration for gap normalization; streaming use |
+| [`examples/05_signal_strategy_backtest.py`](examples/05_signal_strategy_backtest.py) | A bar-close signal through `SignalStrategy`; ambiguity bounds, costs, performance summary |
+| [`examples/06_resting_limit_orders.py`](examples/06_resting_limit_orders.py) | A custom `ExecutionSpec` with resting limits, barriers, expiry and full disposition accounting |
 
 ```bash
 python examples/01_quickstart.py
@@ -112,7 +145,8 @@ python examples/01_quickstart.py
   extracted from the research codebase where they were developed. Reference
   outputs recorded from those original implementations on synthetic data are
   reproduced to within 4×10⁻¹⁴ (most columns exactly), including warm-up and
-  labels; see [Validation](docs/validation.md).
+  labels. The simulation engine reproduces the original engine's records
+  exactly on 265 synthetic execution scenarios; see [Validation](docs/validation.md).
 - **Independent calculations.** Tests recompute the indicators with plain
   Python loops and the `statistics` module, and check hand-worked examples.
 - **Reproducible data.** [Synthetic data](docs/synthetic_data.md) with
@@ -134,14 +168,16 @@ See the [architecture overview](docs/architecture.md) for how the package is org
 - [Sessions and gap normalization](docs/sessions.md)
 - [Synthetic data](docs/synthetic_data.md)
 - [Parity checks](docs/parity.md)
+- Simulation: [Overview](docs/simulation/overview.md) · [Execution contract](docs/simulation/execution_contract.md) · [Writing strategies](docs/simulation/strategies.md) · [Costs and performance](docs/simulation/costs_and_performance.md)
 - [Validation and testing](docs/validation.md)
 - [Roadmap](docs/roadmap.md)
 
 ## Roadmap
 
-v0.1 is deliberately small: indicators, data, validation tooling. Planned next:
-a simulation and backtesting engine (v0.2), a statistics and research-analysis
-toolkit (v0.3), and KNN state-space analysis (v0.4). See the [roadmap](docs/roadmap.md).
+v0.1 provided indicators, data and validation tooling; v0.2 adds the
+simulation and backtesting engine. Planned next: a statistics and
+research-analysis toolkit (v0.3), KNN state-space analysis (v0.4), and
+advanced models and data tooling (v0.5). See the [roadmap](docs/roadmap.md).
 
 ## Contributing
 

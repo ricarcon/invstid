@@ -23,8 +23,22 @@ All indicators use default parameters except Stretch and Cumulative Stretch
 on `equity_rth` (session) and Cumulative Stretch's own 200-bar Stretch
 window. ESZS uses its default UTC-day boundary.
 
+### Simulation engine
+
+| File | Content |
+| --- | --- |
+| `simulation_records.csv.gz` | 19,155 execution records: one row per candidate across the 265 scenarios in `tests/simulation/scenarios.py` |
+| `simulation_metrics.csv.gz` | `execution_metrics` (with the conservative sensitivity) for each scenario |
+
+Both were recorded by running the original (pre-release) engine on the
+scenario catalogue, whose bars come from `tests/simulation/scenarios.market_bars()`
+(4,000 one-minute bars, `seed=21`). They are used by
+`tests/simulation/test_reference_equivalence.py`. Tie-break callables are
+omitted from `policy_ids`, because their names depend on the module that
+defines them.
+
 Floats are written with 17 significant digits, so values round-trip exactly.
 
 The fixtures are frozen. If an intentional change alters an indicator's
-values, it is a breaking change: document it in the CHANGELOG and explain
-how the fixtures were regenerated.
+values or an execution record, it is a breaking change: document it in the
+CHANGELOG and explain how the fixtures were regenerated.

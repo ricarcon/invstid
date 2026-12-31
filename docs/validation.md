@@ -59,14 +59,50 @@ Synthetic data: same seed gives identical output; OHLC consistency
 (high ≥ open, close ≥ low); tick grid; session hours and weekdays; empty
 daily maintenance break; gaps only at session opens.
 
-## 4. Examples and packaging
+## 4. Simulation engine
+
+The simulation engine (v0.2) was extracted from the same private research
+codebase. Its validation has four parts:
+
+1. **Ported tests.** The original engine's own test suite (140 tests on
+   lifecycle states, fills, barriers, expiry, chronology, horizons,
+   concurrency and accounting) was moved with the engine. Before the port, it
+   was run against both the original engine and the extracted package, with
+   identical results.
+2. **Reference equivalence.** `tests/simulation/scenarios.py` defines 265
+   scenarios on 4,000 synthetic one-minute bars (seed 21): immediate and
+   resting fills, every gap policy, barriers and conditions, admission rules,
+   pre-entry windows, every horizon, both chronology modes with every
+   ambiguity and gap-exit policy, close proof, concurrency and invalidation.
+   The original engine produced 19,155 candidate records and the
+   corresponding metrics, stored in
+   `tests/fixtures/reference/simulation_*.csv.gz`.
+   `tests/simulation/test_reference_equivalence.py` reruns every scenario
+   with the released package and requires identical records (all fields,
+   compared after the same CSV round trip) and metrics. A coverage test
+   checks that the scenarios reach every disposition and exit reason.
+3. **Independent simulator.** `SignalStrategy`, which is new, is checked
+   against a plain-Python bar loop written without the engine, with and
+   without the one-position limit. Tests also check fill and exit timing,
+   that the two tie-breaks bracket the results, and that changing future
+   bars never changes earlier entries.
+4. **Costs and performance.** Hand-worked examples, edge cases (no trades, no
+   losses, unresolved rows) and the guarantee that gross columns are never
+   modified.
+
+**Not established:** the engine has not been compared with any third-party
+backtesting platform. The semantics are defined by the
+[execution contract](simulation/execution_contract.md), not by agreement with
+another tool.
+
+## 5. Examples and packaging
 
 Every script in `examples/` and `scripts/` runs in the test suite from a
 temporary directory. CI also builds the wheel, installs it into a clean
 virtual environment without the repository on the path, and runs a smoke
 test.
 
-## 5. Comparison with TradingView
+## 6. Comparison with TradingView
 
 The indicators were first written in TradingView Pine Script. During
 development, the original Python implementations of three indicators were

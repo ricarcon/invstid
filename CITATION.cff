@@ -5,13 +5,14 @@ title: "INVSTID: an open-source toolkit for quantitative market research"
 abstract: >-
   INVSTID provides documented, tested market-state indicators (Stretch,
   Cumulative Stretch, ESZS, Vector, Energy, Crowding and Displacement), a
-  seeded synthetic OHLCV generator and tools for checking parity with other
-  implementations.
+  seeded synthetic OHLCV generator, tools for checking parity with other
+  implementations, and an event-driven simulation engine with explicit
+  execution semantics.
 authors:
   - family-names: Contreras
     given-names: Rick
     website: "https://rcontre.dev"
-version: 0.1.0
+version: 0.2.0
 date-released: "2026-12-31"
 license: Apache-2.0
 repository-code: "https://github.com/ricarcon/invstid"
@@ -22,3 +23,4 @@ keywords:
   - market research
   - time series
   - synthetic data
+  - backtesting

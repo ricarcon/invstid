@@ -6,10 +6,11 @@ tests that stand on their own.
 
 | Version | Theme | Scope |
 | --- | --- | --- |
-| **v0.1.0** | Indicators | The seven INVSTID indicators, sessions, synthetic data, parity comparator, plotting |
-| v0.2.0 | Simulation | An event-driven backtesting engine with explicit, documented execution semantics: fills, stops and targets, expiry, same-bar ambiguity policies, R-multiple accounting |
-| v0.3.0 | Statistics | Research-analysis tools: block bootstrap for dependent data, effect sizes, conditional forward-outcome profiling |
+| v0.1.0 | Indicators | The seven INVSTID indicators, sessions, synthetic data, parity comparator, plotting |
+| **v0.2.0** | Simulation | An event-driven backtesting engine with explicit, documented execution semantics: fills, stops and targets, expiry, same-bar ambiguity policies, R-multiple accounting, explicit costs and performance summaries |
+| v0.3.0 | Statistics | Research-analysis tools: block bootstrap for dependent data, effect sizes, distribution, forward-outcome and conditional analysis, experiment reproducibility, indicator profiling |
 | v0.4.0 | State space | K-nearest-neighbour state-space analysis: find historically similar market states and summarize their outcomes |
+| v0.5.0 | Advanced | Generic sequence prediction, cross-sectional terrain and heatmap models, abstract data-provider interfaces, candle building and normalization |
 | v1.0.0 | Platform | The above integrated into a coherent research workflow with stable APIs |
 
 Plans may change as the project evolves; the [CHANGELOG](../CHANGELOG.md)

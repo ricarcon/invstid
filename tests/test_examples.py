@@ -26,6 +26,8 @@ def test_examples_are_discovered():
         "02_plot_indicators.py",
         "03_parity_check.py",
         "04_sessions_and_streaming.py",
+        "05_signal_strategy_backtest.py",
+        "06_resting_limit_orders.py",
     ]
 
 
