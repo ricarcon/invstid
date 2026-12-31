@@ -32,6 +32,10 @@ src/invstid/
 │   ├── bootstrap.py, effect_size.py                  uncertainty and effect sizes
 │   ├── experiment.py, profiling.py                   splits, reproducibility, indicator profiles
 │   └── plotting.py                                   figures (optional "viz" extra)
+├── statespace/            KNN state space (see statespace/overview.md)
+│   ├── space.py           StateSpace, StateSpaceConfig: scaling, distances, neighbour search
+│   ├── summary.py         Neighborhood: probabilities, confidence, outcome summaries
+│   └── evaluation.py      out-of-sample scores, calibration
 ├── plotting.py            Matplotlib panels (optional "viz" extra)
 ├── _pine.py               Rolling primitives (EMA variants, z-score, percent rank, …)
 └── _validation.py         Input checking and normalization
@@ -98,6 +102,9 @@ OHLCV ──► SignalStrategy or ExecutionSpec ──► run ──► Executio
 OHLCV + indicators ──► add_forward_outcomes ──► conditional_outcomes / profile_indicator
                                                      │
 outcomes (R, returns, …) ──► bootstrap_ci, effect sizes ◄┘    holdout_split / ExperimentRecord
+
+indicators + forward outcomes ──► StateSpace.fit ──► query / query_frame ──► Neighborhood
+                                        └──────────► evaluate_out_of_sample ──► skill vs base rates
 ```
 
 The simulation engine has its own [architecture page](simulation/overview.md).
@@ -110,7 +117,8 @@ implicit assumptions. Every execution choice is a named policy.
 | Dependency | Why |
 | --- | --- |
 | NumPy, pandas | Core numerics and the DataFrame API |
-| matplotlib (optional, `viz`) | `invstid.plotting` |
+| matplotlib (optional, `viz`) | `invstid.plotting`, `invstid.stats.plotting` |
+| scikit-learn (optional, `ml`) | Tree-based neighbour search (`StateSpaceConfig(backend="sklearn")`) |
 | pytest, ruff, build (dev) | Tests, linting, packaging |
 
 There are no network calls, data-vendor clients or broker integrations in
@@ -126,6 +134,7 @@ properties, and end-to-end runs of every example.
 ## Extending
 
 New capabilities (see the [roadmap](roadmap.md)) are added as sibling
-subpackages (`invstid.simulation` since v0.2, `invstid.stats` since v0.3) that consume the same DataFrame conventions. A new indicator should follow the conventions above
+subpackages (`invstid.simulation` since v0.2, `invstid.stats` since v0.3,
+`invstid.statespace` since v0.4) that consume the same DataFrame conventions. A new indicator should follow the conventions above
 and come with a documentation page, reference tests and an independent
 calculation; see [CONTRIBUTING.md](../CONTRIBUTING.md).

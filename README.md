@@ -17,7 +17,8 @@ with the same default parameters. Since v0.2, an event-driven
 [simulation engine](docs/simulation/overview.md) backtests ideas on bar data
 with explicit, documented execution semantics; since v0.3,
 [statistical tools](docs/statistics/overview.md) for dependent data help tell
-patterns from noise.
+patterns from noise; since v0.4, a [k-nearest-neighbour state space](docs/statespace/overview.md)
+finds historical analogues of a market state and evaluates them out of sample.
 
 ![Price and the seven INVSTID indicators on synthetic 5-minute bars](docs/images/overview.png)
 
@@ -40,10 +41,11 @@ patterns from noise.
 
 ## Installation
 
-Python 3.10 or later. The core needs only NumPy and pandas; plotting needs matplotlib.
+Python 3.10 or later. The core needs only NumPy and pandas; plotting needs matplotlib
+(`viz` extra), and the optional scikit-learn search backend needs the `ml` extra.
 
 ```bash
-pip install "invstid[viz] @ git+https://github.com/ricarcon/invstid.git@v0.3.0"
+pip install "invstid[viz] @ git+https://github.com/ricarcon/invstid.git@v0.4.0"
 ```
 
 For development:
@@ -145,6 +147,32 @@ See the [statistics overview](docs/statistics/overview.md),
 [experiment design](docs/statistics/experiment_design.md). The case studies use
 synthetic data and make no predictive claims.
 
+## State space
+
+`invstid.statespace` treats each bar's indicator values as a point in a
+standardized state space and finds its nearest historical analogues:
+inverse-distance-weighted label probabilities, entropy-based confidence,
+outcome distributions, exclusion windows against self-matches, a
+missing-value-tolerant mode, and out-of-sample evaluation against base rates.
+
+```python
+import invstid
+from invstid import stats
+from invstid.statespace import StateSpace
+
+bars = invstid.add_indicators(invstid.generate_ohlcv(20_000, seed=1), ["stretch", "eszs", "vector"])
+frame = stats.add_forward_outcomes(bars, 6, threshold=0.0005)
+features = ["stretch_z_adjusted", "eszs_z_adjusted", "vector_velocity_bps"]
+
+space = StateSpace.fit(frame, features, label="forward_label_6", outcomes=["forward_return_6"])
+pos = 15_000
+hood = space.query(frame.loc[pos, features], exclude_position=pos, exclude_window=6)
+print(hood.metrics["prob_up"], hood.metrics["confidence"])
+print(hood.neighbors.head())
+```
+
+See the [state-space overview](docs/statespace/overview.md).
+
 ## Examples
 
 | Script | Shows |
@@ -157,6 +185,7 @@ synthetic data and make no predictive claims.
 | [`examples/06_resting_limit_orders.py`](examples/06_resting_limit_orders.py) | A custom `ExecutionSpec` with resting limits, barriers, expiry and full disposition accounting |
 | [`examples/07_indicator_profile.py`](examples/07_indicator_profile.py) | Profile an indicator on training data, then test the most striking pattern out of sample |
 | [`examples/08_bootstrap_and_effect_sizes.py`](examples/08_bootstrap_and_effect_sizes.py) | Interval coverage of iid and block bootstraps on dependent data; effect sizes |
+| [`examples/09_state_space_analogues.py`](examples/09_state_space_analogues.py) | Nearest historical analogues of a state; out-of-sample evaluation against base rates |
 
 ```bash
 python examples/01_quickstart.py
@@ -172,7 +201,8 @@ python examples/01_quickstart.py
   reproduced to within 4×10⁻¹⁴ (most columns exactly), including warm-up and
   labels. The simulation engine reproduces the original engine's records
   exactly on 265 synthetic execution scenarios, and the statistics extracted
-  with them reproduce the original research functions; see [Validation](docs/validation.md).
+  with them, like the state-space search, reproduce the original research
+  functions; see [Validation](docs/validation.md).
 - **Independent calculations.** Tests recompute the indicators with plain
   Python loops and the `statistics` module, and check hand-worked examples.
 - **Reproducible data.** [Synthetic data](docs/synthetic_data.md) with
@@ -194,6 +224,7 @@ See the [architecture overview](docs/architecture.md) for how the package is org
 - [Sessions and gap normalization](docs/sessions.md)
 - [Synthetic data](docs/synthetic_data.md)
 - [Parity checks](docs/parity.md)
+- [State space](docs/statespace/overview.md)
 - Statistics: [Overview](docs/statistics/overview.md) · [Bootstrap and effect sizes](docs/statistics/bootstrap_and_effect_sizes.md) · [Experiment design](docs/statistics/experiment_design.md)
 - Simulation: [Overview](docs/simulation/overview.md) · [Execution contract](docs/simulation/execution_contract.md) · [Writing strategies](docs/simulation/strategies.md) · [Costs and performance](docs/simulation/costs_and_performance.md)
 - [Validation and testing](docs/validation.md)
@@ -202,8 +233,8 @@ See the [architecture overview](docs/architecture.md) for how the package is org
 ## Roadmap
 
 v0.1 provided indicators, data and validation tooling, v0.2 the simulation
-and backtesting engine, and v0.3 the statistics toolkit. Planned next: KNN
-state-space analysis (v0.4) and advanced models and data tooling (v0.5). See the [roadmap](docs/roadmap.md).
+and backtesting engine, v0.3 the statistics toolkit and v0.4 KNN state-space
+analysis. Planned next: advanced models and data tooling (v0.5). See the [roadmap](docs/roadmap.md).
 
 ## Contributing
 

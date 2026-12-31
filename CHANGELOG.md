@@ -8,6 +8,34 @@ Changes to published indicator values are treated as breaking changes.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+K-nearest-neighbour state-space analysis. Everything in 0.3.0 is unchanged.
+
+### Added
+
+- `invstid.statespace`:
+  - `StateSpace` and `StateSpaceConfig`: standardized feature vectors,
+    Euclidean (complete) or root-mean-square pairwise-missing distance
+    with a minimum overlap, deterministic tie-breaking, and uniform or
+    inverse-distance weights with an optional exact-match rule;
+  - `Neighborhood`: the analogues (distance, similarity, weight, label,
+    outcomes, features), label probabilities, bias, margin, decisiveness,
+    entropy-based confidence, predicted label, and weighted and unweighted
+    outcome summaries;
+  - exclusion windows against self-matches and overlapping outcomes, and
+    batch queries with `query_frame`;
+  - evaluation: `evaluate_out_of_sample` (Brier score and skill, log loss,
+    accuracy, rank correlation, all against base rates),
+    `probability_scores` and `calibration_table`.
+- Optional `ml` extra (scikit-learn) for a tree-based search backend; the
+  default NumPy backend needs no extra dependency. A CI job tests the backend.
+- Example 09 (historical analogues and out-of-sample evaluation on synthetic
+  data, no predictive claims).
+- Documentation: state-space overview.
+- Tests: reference equivalence with the original classifier and analogue
+  search on synthetic inputs, brute-force checks, and properties.
+
 ## [0.3.0] - 2026-12-31
 
 Statistics for dependent, time-ordered data. Everything in 0.2.0 is unchanged.
@@ -100,7 +128,8 @@ First public release.
   independent calculations, edge cases, synthetic-data properties and
   example runs. CI on Linux, Windows and macOS for Python 3.10–3.13.
 
-[Unreleased]: https://github.com/ricarcon/invstid/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/ricarcon/invstid/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/ricarcon/invstid/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ricarcon/invstid/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ricarcon/invstid/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ricarcon/invstid/releases/tag/v0.1.0

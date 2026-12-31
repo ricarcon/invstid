@@ -58,6 +58,20 @@ jobs:
       - run: python -m pip install --no-deps -e .
       - run: python -m pytest -m "not slow"
 
+  optional-ml:
+    name: Test (optional scikit-learn backend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev,ml]"
+      - run: python -m pytest -m "not slow" tests/statespace
+
   examples:
     name: Examples and figures
     runs-on: ubuntu-latest
@@ -106,6 +120,7 @@ jobs:
           matplotlib.use("Agg")
           import invstid
           from invstid.plotting import plot_indicators
+          import invstid.simulation, invstid.stats, invstid.statespace
           assert "site-packages" in invstid.__file__, invstid.__file__
           bars = invstid.generate_ohlcv(1_500, seed=1)
           frame = invstid.add_indicators(bars)

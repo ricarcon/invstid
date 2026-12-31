@@ -30,6 +30,7 @@ def test_examples_are_discovered():
         "06_resting_limit_orders.py",
         "07_indicator_profile.py",
         "08_bootstrap_and_effect_sizes.py",
+        "09_state_space_analogues.py",
     ]
 
 

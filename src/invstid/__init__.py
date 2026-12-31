@@ -2,8 +2,9 @@
 
 It provides seven market-state indicators, a seeded synthetic OHLCV
 generator, a reference-data parity comparator, plotting helpers, an
-event-driven simulation engine (:mod:`invstid.simulation`) and statistics
-for dependent, time-ordered data (:mod:`invstid.stats`).
+event-driven simulation engine (:mod:`invstid.simulation`), statistics for
+dependent, time-ordered data (:mod:`invstid.stats`) and k-nearest-neighbour
+state-space analysis (:mod:`invstid.statespace`).
 
 >>> import invstid
 >>> bars = invstid.generate_ohlcv(1_000, seed=7)
@@ -37,7 +38,7 @@ from invstid.parity import ParityResult, compare_to_reference, load_reference_cs
 from invstid.sessions import CME_EQUITY_FUTURES, US_EQUITY_RTH, Session
 from invstid.synthetic import SyntheticMarket, generate_ohlcv
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "CME_EQUITY_FUTURES",

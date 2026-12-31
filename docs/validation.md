@@ -133,14 +133,53 @@ private counterpart. They are checked independently:
 
 Example 08 also reports interval coverage over repeated simulations.
 
-## 6. Examples and packaging
+## 6. State space
+
+The nearest-neighbour code in v0.4 was extracted from two original
+implementations, and each mode is checked against one of them.
+
+**Complete mode: the original state-space classifier.** The original was
+run with its scikit-learn search on 4,281 synthetic labelled states for 60
+queries. Half of the queries were states from the data itself, which match
+themselves at distance zero. Neighbour positions must be identical.
+Distances, label probabilities, bias, margin, directional mass,
+decisiveness, entropy confidence, the direction rule (with and without a
+margin cut-off) and the outcome summaries must agree to within 10⁻¹²
+relative.
+
+**Pairwise mode: the original missing-tolerant analogue search.** Inputs:
+- 3,000 states with 15% of values missing and a zero-variance feature;
+- 40 queries, some with missing features and three with no eligible
+  neighbour.
+
+Neighbour positions must be identical. Scales must be equal. Distances,
+similarities, exact-match-dominated weights and weighted quartiles must
+agree to within 10⁻¹² relative. (The original sums with Python's built-in
+`sum`, which is compensated from Python 3.12, so its own results can differ
+in the last bit between Python versions.)
+
+**Independent checks:**
+- neighbours and weighted summaries against a brute-force computation;
+- tie-breaking by position;
+- every weighting option;
+- entropy confidence against its closed form;
+- the direction rule's tie and cut-off cases;
+- exclusion windows;
+- pairwise eligibility;
+- validation errors;
+- the scikit-learn backend against the NumPy backend (in a CI job with the
+  `ml` extra);
+- Brier score, log loss and calibration against hand-worked values;
+- an out-of-sample evaluation on synthetic data whose skill must be near zero.
+
+## 7. Examples and packaging
 
 Every script in `examples/` and `scripts/` runs in the test suite from a
 temporary directory. CI also builds the wheel, installs it into a clean
 virtual environment without the repository on the path, and runs a smoke
 test.
 
-## 7. Comparison with TradingView
+## 8. Comparison with TradingView
 
 The indicators were first written in TradingView Pine Script. During
 development, the original Python implementations of three indicators were

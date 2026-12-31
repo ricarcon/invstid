@@ -48,6 +48,19 @@ defines them.
 
 They are used by `tests/stats/test_reference_equivalence.py`.
 
+### State space
+
+| File | Content |
+| --- | --- |
+| `statespace_complete_input.csv.gz` | 4,281 labelled states: Stretch, ESZS, Vector and Energy on `generate_ohlcv(4500, seed=41)`, with 3-bar forward return, label (threshold 0.0005), MFE and MAE |
+| `statespace_complete_queries.csv.gz` | 60 query states (30 taken from the input, 30 drawn at random) |
+| `statespace_complete_neighbors.csv.gz`, `statespace_complete_summary.csv.gz` | The original classifier's 100 neighbours (positions, distances) and summaries for each query |
+| `statespace_pairwise_input.csv.gz` | 3,000 of those states with 15% of each feature removed at random, a constant feature and a synthetic outcome |
+| `statespace_pairwise_queries.csv.gz` | 40 queries, some with missing features (three have no eligible neighbour) |
+| `statespace_pairwise_neighbors.csv.gz`, `statespace_pairwise_summary.csv.gz` | The original analogue search's 25 neighbours, weights (with exact matches dominating) and weighted quartiles |
+
+They are used by `tests/statespace/test_reference_equivalence.py`.
+
 Floats are written with 17 significant digits, so values round-trip exactly.
 
 The fixtures are frozen. If an intentional change alters an indicator's
